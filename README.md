@@ -11,7 +11,7 @@ This is a sample project by [ReleaseOak](https://releaseoak.com). It shows what 
 
 A short tour of what ReleaseOak sets up: the website checks in a real browser, the booking-system checks, a real pricing bug being caught, the checks running on GitHub, and what a client receives.
 
-VIDEO_LINK_HERE
+**Video**: https://github.com/user-attachments/assets/09f00232-08df-4d68-a8c0-9347fd0b71fe
 
 ## In one minute
 
