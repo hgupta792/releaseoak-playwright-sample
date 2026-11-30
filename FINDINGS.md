@@ -25,15 +25,15 @@ Each test is written to **pass** on a working shop. It fails only because the ac
 
 | Account | Test | What happened | Defect |
 |---|---|---|---|
-| visual_user | U5 price charged = price shown | Listed $10.62, cart $29.99 | F1 |
-| visual_user | U3 buy two items | Listed prices add up to $87.00, charged $45.98 | F1 |
-| problem_user | U3 buy two items | Clicked "Add to cart" on the T-Shirt; cart still shows 1 | F2 |
-| error_user | U3 buy two items | Same as above | F2 |
-| problem_user | U4 postal code required | Got "Last Name is required" although the last name was typed | F3 |
-| problem_user | U5 price charged = price shown | Checkout can't continue past the details form | F3 |
-| performance_glitch_user | U1 login within 3 s | Login took 5.2 s | F4 |
+| visual_user | [U5 price charged = price shown](https://hgupta792.github.io/releaseoak-playwright-sample/findings/#?q=s:failed+visual_user+U5) | Listed $10.62, cart $29.99 | F1 |
+| visual_user | [U3 buy two items](https://hgupta792.github.io/releaseoak-playwright-sample/findings/#?q=s:failed+visual_user+U3) | Listed prices add up to $87.00, charged $45.98 | F1 |
+| problem_user | [U3 buy two items](https://hgupta792.github.io/releaseoak-playwright-sample/findings/#?q=s:failed+problem_user+U3) | Clicked "Add to cart" on the T-Shirt; cart still shows 1 | F2 |
+| error_user | [U3 buy two items](https://hgupta792.github.io/releaseoak-playwright-sample/findings/#?q=s:failed+error_user+U3) | Same as above | F2 |
+| problem_user | [U4 postal code required](https://hgupta792.github.io/releaseoak-playwright-sample/findings/#?q=s:failed+problem_user+U4) | Got "Last Name is required" although the last name was typed | F3 |
+| problem_user | [U5 price charged = price shown](https://hgupta792.github.io/releaseoak-playwright-sample/findings/#?q=s:failed+problem_user+U5) | Checkout can't continue past the details form | F3 |
+| performance_glitch_user | [U1 login within 3 s](https://hgupta792.github.io/releaseoak-playwright-sample/findings/#?q=s:failed+performance_glitch_user+U1) | Login took 5.2 s | F4 |
 
-Screenshot, video and trace for each one: [findings report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/). To reproduce locally, run `npm run test:findings`.
+Click a test name to open it in the [findings report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/), then click the red row: it shows the error, a screenshot, a video and a step-by-step trace. In the report, each row shows the test (for example U5) and the account (for example `findings-visual_user`). To reproduce locally, run `npm run test:findings`.
 
 ## 4. Defects
 
