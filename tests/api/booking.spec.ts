@@ -8,7 +8,7 @@ import { expect, test } from '../../src/fixtures';
  * `bookingApi` fixture deletes it afterwards, so tests run in any order, in parallel.
  */
 test.describe('Booking API', () => {
-  test('A1 a created booking reads back unchanged and matches the contract', { tag: '@smoke' }, async ({ bookingApi }) => {
+  test('A new booking can be read back unchanged, in the agreed format', { tag: '@smoke' }, async ({ bookingApi }) => {
     const payload = aBooking();
     const { bookingid } = await bookingApi.create(payload);
 
@@ -17,7 +17,7 @@ test.describe('Booking API', () => {
     expect(await bookingApi.expectJson(res, bookingSchema)).toEqual(payload);
   });
 
-  test('A2 a partial update with a valid token changes only that field', async ({ bookingApi }) => {
+  test('A logged-in user can change the price of a booking', async ({ bookingApi }) => {
     const payload = aBooking();
     const { bookingid } = await bookingApi.create(payload);
 
@@ -26,7 +26,7 @@ test.describe('Booking API', () => {
     expect(await bookingApi.expectJson(res, bookingSchema)).toEqual({ ...payload, totalprice: 220 });
   });
 
-  test('A3 update and delete without a token are refused and change nothing', async ({ bookingApi }) => {
+  test('A booking cannot be changed or deleted without logging in', async ({ bookingApi }) => {
     const payload = aBooking();
     const { bookingid } = await bookingApi.create(payload);
 
@@ -40,11 +40,11 @@ test.describe('Booking API', () => {
   });
 
   test(
-    'A4 wrong credentials get 401 Unauthorized and no token',
+    'A wrong password is rejected with 401 Unauthorized and no login token',
     {
       annotation: {
         type: 'known defect',
-        description: 'FINDINGS.md F5: the API answers 200 OK to wrong credentials. Remove test.fail() once fixed.',
+        description: 'FINDINGS.md Defect 5: the API answers 200 OK to a wrong password. Remove test.fail() once fixed.',
       },
     },
     async ({ bookingApi }) => {
@@ -55,12 +55,12 @@ test.describe('Booking API', () => {
 
       // Known defect: marked as expected to fail. The day the API is fixed this
       // test turns red ("expected to fail, but passed"), so the marker can't be forgotten.
-      test.fail(true, 'F5: wrong credentials return 200 instead of 401');
+      test.fail(true, 'Defect 5: a wrong password returns 200 instead of 401');
       expect(res.status(), 'status for wrong credentials').toBe(401);
     },
   );
 
-  test('A5 a deleted booking can no longer be found', async ({ bookingApi }) => {
+  test('A deleted booking can no longer be found', async ({ bookingApi }) => {
     const { bookingid } = await bookingApi.create(aBooking());
 
     const remove = await bookingApi.remove(bookingid);

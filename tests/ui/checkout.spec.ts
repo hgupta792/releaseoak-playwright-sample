@@ -8,7 +8,7 @@ const T_SHIRT = 'Sauce Labs Bolt T-Shirt';
 /** Risk: lost orders, wrong charges, bad order data. */
 test.describe('Checkout', () => {
   test(
-    'U3 a customer buys two items and pays item total plus tax',
+    'A customer buys two items and pays the item total plus tax',
     { tag: ['@critical', '@journey'] },
     async ({ shop, cart, checkout }) => {
       const listed = [await shop.priceOf(BACKPACK), await shop.priceOf(T_SHIRT)];
@@ -31,7 +31,7 @@ test.describe('Checkout', () => {
   );
 
   test(
-    'U4 checkout is blocked when the postal code is missing',
+    'Checkout stops when the postal code is missing',
     { tag: ['@journey'] },
     async ({ page, shop, cart, checkout }) => {
       await shop.add(BACKPACK);
@@ -45,7 +45,7 @@ test.describe('Checkout', () => {
   );
 
   test(
-    'U5 the price charged is the price shown on the product list and in the cart',
+    'The customer is charged the price shown on the product list',
     { tag: ['@critical', '@journey'] },
     async ({ shop, cart, checkout }) => {
       const listedPrice = await shop.priceOf(BACKPACK);
