@@ -7,6 +7,12 @@ This is a sample project by [ReleaseOak](https://releaseoak.com). It shows what 
 - **[Sauce Demo](https://www.saucedemo.com)**: an online shop (log in, add items to a cart, check out).
 - **[Restful Booker](https://restful-booker.herokuapp.com)**: a hotel booking service that other software talks to through an API.
 
+## Watch the 90-second walkthrough
+
+A short tour of what ReleaseOak sets up: the website checks in a real browser, the booking-system checks, a real pricing bug being caught, the checks running on GitHub, and what a client receives.
+
+VIDEO_LINK_HERE
+
 ## In one minute
 
 - **What we built:** 11 automatic checks of the things that would hurt most if they broke, such as logging in, paying the right amount and keeping bookings safe. They run on every proposed change, and the change can't go live if a check fails.
