@@ -4,11 +4,32 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '0 3 * * *' # nightly, 03:00 UTC: catches breakage from the app side, not just from code changes
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  quality:
+    name: Type check and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+
   regression:
     name: Regression (gates merges)
+    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,14 +42,15 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: regression-report
           path: playwright-report/
           retention-days: 14
 
-  diagnosis:
-    name: Diagnosis (findings, never blocks)
+  findings:
+    name: Findings (faulty accounts, never blocks)
+    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 15
     continue-on-error: true
@@ -40,10 +62,39 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:diagnosis
+      - run: npm run test:findings
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ !cancelled() }}
         with:
-          name: diagnosis-report
+          name: findings-report
           path: playwright-report/
           retention-days: 14
+
+  publish:
+    name: Publish reports to GitHub Pages
+    needs: [regression, findings]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: regression-report
+          path: site/regression
+      - uses: actions/download-artifact@v4
+        with:
+          name: findings-report
+          path: site/findings
+      - run: cp .github/pages/index.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
