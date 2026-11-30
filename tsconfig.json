@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "esModuleInterop": true
   },
-  "include": ["src", "tests", "playwright.config.ts", "eslint.config.mjs"]
+  "include": ["src", "tests", "playwright.config.ts"]
 }

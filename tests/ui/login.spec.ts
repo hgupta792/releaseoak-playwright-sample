@@ -1,4 +1,4 @@
-import { env } from '../../src/config/env';
+import { settings } from '../../src/config/settings';
 import { demoUsers } from '../../src/data/users';
 import { expect, test } from '../../src/fixtures';
 
@@ -18,12 +18,12 @@ test.describe('Login', () => {
       await inventory.expectLoaded();
       const elapsed = Date.now() - started;
 
-      expect(elapsed, `login took ${elapsed} ms`).toBeLessThan(env.LOGIN_BUDGET_MS);
+      expect(elapsed, `login took ${elapsed} ms`).toBeLessThan(settings.LOGIN_BUDGET_MS);
     },
   );
 
   const refusals = [
-    { scenario: 'a locked-out account', user: demoUsers.lockedOut, password: env.WEB_PASSWORD, message: 'this user has been locked out' },
+    { scenario: 'a locked-out account', user: demoUsers.lockedOut, password: settings.WEB_PASSWORD, message: 'this user has been locked out' },
     { scenario: 'a wrong password', user: demoUsers.standard, password: 'not-the-password', message: 'do not match any user' },
   ];
 

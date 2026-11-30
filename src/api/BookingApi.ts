@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
-import { env } from '../config/env';
+import { settings } from '../config/settings';
 import {
   createdBookingSchema,
   tokenSchema,
@@ -31,7 +31,7 @@ export class BookingApi {
   /** A valid admin token, fetched once per test and reused. */
   async token(): Promise<string> {
     if (!this.cachedToken) {
-      const res = await this.login(env.API_USER, env.API_PASSWORD);
+      const res = await this.login(settings.API_USER, settings.API_PASSWORD);
       expect(res.status(), 'admin login should succeed').toBe(200);
       this.cachedToken = tokenSchema.parse(await res.json()).token;
     }

@@ -17,7 +17,7 @@ export class InventoryPage {
     await this.expectLoaded();
   }
 
-  /** Web-first: waits until the page is really ready, no fixed sleeps. */
+  /** Waits for the product list to be ready (no fixed sleeps). */
   async expectLoaded(): Promise<void> {
     await expect(this.page).toHaveURL(/inventory\.html/);
     await expect(this.title).toHaveText('Products');

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { env } from '../config/env';
+import { settings } from '../config/settings';
 
 export class LoginPage {
   readonly username: Locator;
@@ -18,7 +18,7 @@ export class LoginPage {
     await this.page.goto('/');
   }
 
-  async loginAs(username: string, password: string = env.WEB_PASSWORD): Promise<void> {
+  async loginAs(username: string, password: string = settings.WEB_PASSWORD): Promise<void> {
     await this.username.fill(username);
     await this.password.fill(password);
     await this.submit.click();

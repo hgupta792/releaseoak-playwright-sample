@@ -13,7 +13,7 @@
 
 | | Result |
 |---|---|
-| Regression suite | **12 / 12 passed** (5 web scenarios + 5 API scenarios, 1 setup step), about 16 s locally |
+| Regression suite | **12 / 12 passed** (5 web + 5 API scenarios; Playwright counts U2 as 2 tests and 1 login set-up step) |
 | Findings run | the 4 customer journeys replayed as 4 faulty accounts: 16 checks, **7 failed** (Playwright reports 20 tests: these 16 plus 4 login set-up steps) |
 | Repeatability | identical result in 3 consecutive local runs, 30 Nov 2026 |
 | Failures caused by the tests themselves | **0** |
@@ -40,8 +40,8 @@ Every finding is produced by an automated test. Run `npm run test:findings` to r
 | F1 | **High** | visual_user | **The price shown is not the price charged.** The product list shows a different, changing price for the backpack on every page load. The cart and checkout charge the catalogue price of $29.99. | U5, U3 | Listed $10.62, $10.12 and $9.39 in three runs; cart $29.99. Two-item order: list totals $87.00 / $49.68 / $159.46, charged $45.98. |
 | F2 | **High** | problem_user, error_user | **"Add to cart" silently fails for some products.** Clicking "Add to cart" on the Bolt T-Shirt does nothing: no error, the badge stays at 1, the button doesn't change. | U3 | Cart badge expected "2", received "1"; screenshot shows the T-Shirt button unchanged. |
 | F3 | **High** | problem_user | **The checkout form scrambles input, so no order can be placed.** Typing a last name overwrites the first-name field, and checkout stops with "Last Name is required" even when the customer filled it in. | U4, U5 | U4 expected "Postal Code is required", received "Error: Last Name is required"; U5 stuck on `checkout-step-one.html`. |
-| F4 | Medium | performance_glitch_user | **Login takes over 5 seconds.** That is above the 3-second budget. Normal accounts log in in well under a second. | U1 | 5,238 ms, 5,250 ms and 5,238 ms in three runs. |
-| F5 | Medium | API (all callers) | **Wrong credentials get "200 OK" instead of "401 Unauthorized".** No token is issued, so access stays blocked. But clients, monitoring and rate limiting can't tell a failed login from a successful one. | A4 | Status 200 with body `{"reason":"Bad credentials"}`. The test is marked *expected to fail* with this ID, so the suite stays green and turns red the day the API is fixed. |
+| F4 | Medium | performance_glitch_user | **Login takes over 5 seconds.** That is above the 3-second budget. `standard_user` passes the same check in the regression run. | U1 | 5,238 ms, 5,250 ms and 5,238 ms in three runs. |
+| F5 | Medium | API (all callers) | **Wrong credentials get "200 OK" instead of "401 Unauthorized".** No token is issued, so access stays blocked. But a client or monitoring tool that relies on the status code treats a failed login as a success. | A4 | Status 200 with body `{"reason":"Bad credentials"}`. The test is marked *expected to fail* with this ID, so the suite stays green and turns red the day the API is fixed. |
 
 ## 4. Why F4 matters for test stability
 
@@ -49,7 +49,7 @@ F4 isn't a functional bug, but it is the classic cause of "flaky" tests:
 
 - A fixed `sleep(3000)` after login **fails every time** for this account. A `sleep(6000)` passes but adds 6 seconds to every test, for every user.
 - This suite uses **web-first waits**: it continues as soon as the product list is visible, so the other journeys still pass for this account.
-- The slowness is caught on purpose by an **explicit time budget** (`LOGIN_BUDGET_MS`, default 3,000 ms). It fails loudly with the measured time instead of showing up as a random timeout.
+- The slowness is caught on purpose by an **explicit time budget** (`LOGIN_BUDGET_MS`, default 3,000 ms). It fails with the measured time in the message instead of showing up as a random timeout.
 
 ## 5. Recommendations, in order
 

@@ -14,7 +14,7 @@
 
 | I want to… | Do this |
 |---|---|
-| Run the suite before a release | `npm test` (about 16 s) |
+| Run the suite before a release | `npm test` |
 | Run only the quickest checks | `npm run test:smoke` |
 | Check against staging | set `WEB_URL` / `API_URL` (see `.env.example`), then `npm test` |
 | See why something failed | `npm run report`: open the test, then the screenshot or trace |

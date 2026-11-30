@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
-import { env } from './src/config/env';
-import { authFile, demoUsers, faultyUsers } from './src/data/users';
-import type { DemoUser } from './src/data/users';
+import { settings } from './src/config/settings';
+import { authFile, demoUsers, faultyUsers, type DemoUser } from './src/data/users';
 
 /**
  * Two runs, one suite:
@@ -26,8 +25,10 @@ export default defineConfig<{ demoUser: DemoUser }>({
     ['json', { outputFile: 'reports/results.json' }],
   ],
   use: {
-    baseURL: env.WEB_URL,
+    baseURL: settings.WEB_URL,
     testIdAttribute: 'data-test',
+    actionTimeout: 10_000,
+    navigationTimeout: 15_000,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -48,7 +49,7 @@ export default defineConfig<{ demoUser: DemoUser }>({
       name: 'api',
       testDir: './tests/api',
       use: {
-        baseURL: env.API_URL,
+        baseURL: settings.API_URL,
         extraHTTPHeaders: { Accept: 'application/json' },
       },
     },
@@ -59,7 +60,7 @@ export default defineConfig<{ demoUser: DemoUser }>({
       testMatch: /auth\.setup\.ts/,
       grepInvert: new RegExp(demoUsers.standard),
     },
-    ...faultyUsers.map((user: DemoUser) => ({
+    ...faultyUsers.map((user) => ({
       name: `findings-${user}`,
       testDir: './tests/ui',
       grep: /@journey/,

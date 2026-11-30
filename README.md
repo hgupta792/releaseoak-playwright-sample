@@ -6,23 +6,23 @@
 This repository is what a client receives at the end of a ReleaseOak *Regression automation* engagement. It's built on two public practice apps because client work is confidential.
 
 **See it without installing anything:**
-- 📊 **[Latest test report](https://hgupta792.github.io/releaseoak-playwright-sample/)**: regression and findings, with screenshots, traces and video of every failure. Rebuilt on every push and every night.
-- 🐞 **[Findings report](FINDINGS.md)**: 5 defects, each caught by an automated test, each with evidence.
-- 🤝 **[Handover document](HANDOVER.md)**: exactly what a client team gets to own and run the suite.
+- **[Latest test report](https://hgupta792.github.io/releaseoak-playwright-sample/)**: regression and findings, with screenshots, traces and video of every failure. Rebuilt on every push to main and every night.
+- **[Findings report](FINDINGS.md)**: 5 defects, each caught by an automated test, each with evidence.
+- **[Handover document](HANDOVER.md)**: what a client team receives to own and run the suite.
 
 ## What this shows
 
-1. **Tests that protect money and access, not just pages.** 10 scenarios, each tied to a business risk: login, purchase totals, price consistency, input validation, and the API contract, authorisation and data lifecycle.
-2. **A framework your developers will accept.** Page objects, a typed API client, fixtures, test-data builders, validated configuration. No copied setup code, no fixed sleeps, no hard-coded URLs or secrets.
-3. **A CI gate that blocks bad merges.** Type check, lint and the regression suite on every pull request (about 16 s of tests), plus a nightly run.
-4. **Defects reported so they get fixed.** Each failure is classified as *app defect*, *test issue* or *environment*, so it reaches the right person.
-5. **A clean handover.** The docs explain how to run it, how to add a test and what to do when something fails.
+1. **Tests tied to business risk.** 10 scenarios: login, purchase totals, price consistency, input validation, and the API contract, authorisation and data lifecycle.
+2. **A maintainable framework.** Page objects, a typed API client, fixtures, test-data builders, validated configuration. No copied setup code, no fixed sleeps, no hard-coded URLs or secrets.
+3. **A CI gate on every pull request.** Type check, lint and the regression suite (under 20 s of tests), plus a nightly run.
+4. **Classified defects.** Each failure is classified as *app defect*, *test issue* or *environment*, so it reaches the right person.
+5. **A documented handover.** The docs explain how to run it, how to add a test and what to do when something fails.
 
 ## Results at a glance
 
 | Run | What it does | Result | Gates merges? |
 |---|---|---|---|
-| **Regression** (`npm test`) | 5 web + 5 API scenarios as a normal customer | 12 / 12 passed (incl. 1 set-up step) | **Yes** |
+| **Regression** (`npm test`) | 5 web + 5 API scenarios as a normal customer | 12 / 12 passed (U2 counts as 2, plus 1 login set-up step) | **Yes** |
 | **Findings** (`npm run test:findings`) | The 4 web customer journeys replayed as 4 deliberately faulty accounts | 7 failures, 5 defects (see [FINDINGS.md](FINDINGS.md)) | No |
 
 | # | Severity | Finding |
@@ -41,7 +41,7 @@ This repository is what a client receives at the end of a ReleaseOak *Regression
 | CI pipeline: pull-request gate, nightly run, published HTML report | `.github/workflows/playwright.yml` |
 | Findings report with severity, evidence and recommendations | [FINDINGS.md](FINDINGS.md) |
 | Handover: how to run, extend and triage | [HANDOVER.md](HANDOVER.md), [docs/architecture.md](docs/architecture.md) |
-| Handover call (recorded) | arranged with your team |
+| Handover call | arranged with your team |
 
 ## How an engagement runs
 
@@ -70,7 +70,7 @@ Scope, timeline and indicative prices: [releaseoak.com/services](https://release
 
 ```
 src/
-  config/env.ts        typed, validated settings (one place, safe defaults)
+  config/settings.ts   typed, validated settings (one place, safe defaults)
   pages/               page objects: Login, Inventory, Cart, Checkout
   api/                 BookingApi client + response contracts (zod schemas)
   data/                test-data builders and demo accounts

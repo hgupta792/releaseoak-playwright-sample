@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Shopper } from '../data/builders';
 import { parseMoney } from './money';
 
@@ -29,9 +29,9 @@ export class CheckoutPage {
     await this.continueButton.click();
   }
 
-  /** Overview screen totals, read only once the overview is really showing. */
+  /** Totals from the overview screen. Waits for that screen; tests do the asserting. */
   async totals(): Promise<{ itemTotal: number; tax: number; total: number }> {
-    await expect(this.page).toHaveURL(/checkout-step-two\.html/);
+    await this.page.waitForURL(/checkout-step-two\.html/);
     const read = async (testId: string) => parseMoney(await this.page.getByTestId(testId).innerText());
     return {
       itemTotal: await read('subtotal-label'),
