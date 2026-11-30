@@ -6,8 +6,8 @@ import { authFile, demoUsers, faultyUsers, type DemoUser } from './src/data/user
  * Two runs, one suite:
  * - Regression (`npm test`): ui + api projects. Must be green; gates every pull request.
  * - Findings (`npm run test:findings`): the same customer journeys (@journey) replayed
- *   as each deliberately faulty demo account. Failures are findings about the app,
- *   classified in FINDINGS.md. Never gates CI.
+ *   as each deliberately faulty demo account. Known defects (src/data/known-defects.ts)
+ *   are marked expected-to-fail, so this run is green until the app changes.
  */
 const CI = !!process.env.CI;
 
@@ -70,8 +70,9 @@ export default defineConfig<{ demoUser: DemoUser }>({
         ...devices['Desktop Chrome'],
         demoUser: user,
         storageState: authFile(user),
-        trace: 'retain-on-failure' as const,
-        video: 'retain-on-failure' as const,
+        screenshot: 'on' as const,
+        video: 'on' as const,
+        trace: 'on' as const,
       },
     })),
   ],

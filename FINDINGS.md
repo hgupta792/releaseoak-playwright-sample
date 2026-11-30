@@ -14,7 +14,7 @@
 | | Result |
 |---|---|
 | Regression suite | **12 / 12 passed** (5 web + 5 API scenarios; Playwright counts U2 as 2 tests and 1 login set-up step) |
-| Findings run | the 4 customer journeys replayed as 4 faulty accounts: 16 checks, **7 failed** (Playwright reports 20 tests: these 16 plus 4 login set-up steps) |
+| Findings run | the 4 customer journeys replayed as 4 faulty accounts: 16 checks, **7 fail as expected** (one per known defect and journey). Playwright reports 20 tests: these 16 plus 4 login set-up steps |
 | Repeatability | identical result in 3 consecutive local runs, 30 Nov 2026 |
 | Failures caused by the tests themselves | **0** |
 | Defects found | **4 functional** (3 high, 1 medium) and **1 performance** |
@@ -33,7 +33,7 @@ In this run all 7 failures were **app defects**.
 
 ## 3. Findings
 
-Every finding is produced by an automated test. Run `npm run test:findings` to reproduce it, or open the [published findings report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/) for the screenshot, trace and video of each failure.
+Every finding is produced by an automated test and listed in the known-defect register, `src/data/known-defects.ts`. Run `npm run test:findings` to reproduce: each finding shows as *expected to fail* ("x") with its error message, and the run stays green as long as the defects behave as documented. The [published findings report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/) has the screenshot, trace and video for each one.
 
 | # | Severity | Account | Finding | Caught by | Evidence (local runs, 30 Nov 2026) |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@ F4 isn't a functional bug, but it is the classic cause of "flaky" tests:
 2. **F2 and F3, cart and checkout form:** mis-wired buttons and fields. Each one is already covered by a regression scenario that will stop it coming back.
 3. **F5, login status code:** return 401 for wrong credentials, then remove the `test.fail()` marker in A4.
 4. **F4, slow login:** profile the login path for the affected account and keep the time budget in the regression suite.
-5. **Promote:** once each defect is fixed, the findings run for that account goes green and can join the regression gate.
+5. **Promote:** when a defect is fixed, its test passes, the findings run turns red ("expected to fail, but passed"), and the entry is removed from `src/data/known-defects.ts`. Once an account has no entries left, its journeys can join the regression check.
 
 ## 6. Scope
 

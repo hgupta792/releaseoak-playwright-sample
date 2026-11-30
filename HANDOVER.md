@@ -7,8 +7,8 @@
 ## 1. What you now have
 
 - 10 regression scenarios (5 web, 5 API) guarding login, purchase, price consistency, validation, and the booking API's contract, auth and data lifecycle.
-- A GitHub Actions pipeline that **blocks merges** when a scenario fails, runs **nightly** against the live environment, and publishes the HTML report.
-- A findings run that replays the customer journeys as other account types, plus [FINDINGS.md](FINDINGS.md) with 5 classified defects.
+- A GitHub Actions pipeline that **blocks merges** when a scenario fails, and publishes the HTML reports after each merge to main.
+- A findings run that replays the customer journeys as other account types, a known-defect register (`src/data/known-defects.ts`) and [FINDINGS.md](FINDINGS.md) with 5 classified defects. The findings run is green while those defects behave as documented, and turns red when something changes.
 
 ## 2. Day-to-day use
 
@@ -40,7 +40,7 @@
 | Finding | Where it's marked | What to do when it's fixed |
 |---|---|---|
 | F5 (API returns 200 for wrong credentials) | `test.fail()` in A4, `tests/api/booking.spec.ts` | A4 turns red with "expected to fail, but passed". Delete the `test.fail()` line. |
-| F1–F4 (faulty accounts) | findings run only | When an account's findings run is fully green, consider adding it to the regression projects. |
+| F1–F4 (faulty accounts) | `src/data/known-defects.ts` (findings run) | The findings run turns red ("expected to fail, but passed"). Remove the entry; once an account has none left, add it to the regression projects. |
 
 ## 6. Secrets and access
 
