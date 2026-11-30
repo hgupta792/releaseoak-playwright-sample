@@ -2,86 +2,65 @@
 
 [![Playwright checks](https://github.com/hgupta792/releaseoak-playwright-sample/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/hgupta792/releaseoak-playwright-sample/actions/workflows/playwright.yml)
 
-**The problem we solve:** regressions reach production because nothing checks the critical customer journeys before a release.
-This repository is what a client receives at the end of a ReleaseOak *Regression automation* engagement. It's built on two public practice apps because client work is confidential.
+Regressions reach production when nothing checks the critical customer journeys before a release. This repository is what a client receives at the end of a ReleaseOak *Regression automation* engagement. It uses two public practice apps, because client work is confidential.
 
-**See it without installing anything:**
-- **[Latest test report](https://hgupta792.github.io/releaseoak-playwright-sample/)**: regression and findings, with screenshots, traces and video of each known defect. Rebuilt on every merge to main.
-- **[Findings report](FINDINGS.md)**: 5 defects, each caught by an automated test, each with evidence.
-- **[Handover document](HANDOVER.md)**: what a client team receives to own and run the suite.
-
-## What this shows
-
-1. **Tests tied to business risk.** 10 scenarios: login, purchase totals, price consistency, input validation, and the API contract, authorisation and data lifecycle.
-2. **A maintainable framework.** Page objects, a typed API client, fixtures, test-data builders, validated configuration. No copied setup code, no fixed sleeps, no hard-coded URLs or secrets.
-3. **A CI gate on every pull request.** One check runs type check, lint and the regression suite (under 20 s of tests); a failure blocks the merge.
-4. **Classified defects.** Each failure is classified as *app defect*, *test issue* or *environment*, so it reaches the right person.
-5. **A documented handover.** The docs explain how to run it, how to add a test and what to do when something fails.
-
-## Results at a glance
-
-| Run | What it does | Result | Gates merges? |
-|---|---|---|---|
-| **Regression** (`npm test`) | 5 web + 5 API scenarios as a normal customer | 12 / 12 passed (U2 counts as 2, plus 1 login set-up step) | **Yes** |
-| **Findings** (`npm run test:findings`) | The 4 web customer journeys replayed as 4 deliberately faulty accounts | Green: the 7 failures match the 5 known defects in [FINDINGS.md](FINDINGS.md) | Runs after merge |
-
-| # | Severity | Finding |
-|---|---|---|
-| F1 | High | The price shown on the product list is not the price charged |
-| F2 | High | "Add to cart" silently fails for some products |
-| F3 | High | The checkout form scrambles input, so no order can be placed |
-| F4 | Medium | Login takes over 5 s for one account type (budget: 3 s) |
-| F5 | Medium | The API answers "200 OK" to wrong credentials instead of "401" |
-
-## What a client receives
-
-| Deliverable | In this repo |
-|---|---|
-| Regression suite for the release-critical journeys, in **your** repository | `src/`, `tests/` |
-| CI pipeline: one pull-request check, HTML reports published after each merge | `.github/workflows/playwright.yml` |
-| Findings report with severity, evidence and recommendations | [FINDINGS.md](FINDINGS.md) |
-| Handover: how to run, extend and triage | [HANDOVER.md](HANDOVER.md), [docs/architecture.md](docs/architecture.md) |
-| Handover call | arranged with your team |
-
-## How an engagement runs
-
-1. **Days 1–2, risk review:** we agree which journeys would hurt most if they broke, and you give us access to a test environment.
-2. **Days 3–8, build:** the suite grows in a pull request in your repository, which you can review at any time.
-3. **Days 9–10, CI, findings and handover:** the gate goes live, the findings report is delivered, and the handover call takes place.
-
-Scope, timeline and indicative prices: [releaseoak.com/services](https://releaseoak.com/services/).
+- **[Regression report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/)**: the 10 scenarios, all passing.
+- **[Findings report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/)**: the defects, each with a screenshot, video and trace.
+- **[FINDINGS.md](FINDINGS.md)**: what is broken, how serious it is, and what to fix first.
+- **[HANDOVER.md](HANDOVER.md)**: how the client team runs and extends the suite.
 
 ## The 10 scenarios
 
-| ID | Scenario | Type | Tags |
-|---|---|---|---|
-| U1 | A valid customer reaches the product list within the time budget | positive | @smoke @journey |
-| U2 | Login is refused for a locked-out account and for a wrong password, with a clear message | negative, data-driven | |
-| U3 | A customer buys two items and pays item total plus tax | positive | @critical @journey |
-| U4 | Checkout is blocked when the postal code is missing | negative | @journey |
-| U5 | The price charged is the price shown on the product list and in the cart | positive | @critical @journey |
-| A1 | A created booking reads back unchanged and matches the response contract | positive | @smoke |
-| A2 | A partial update with a valid token changes only that field | positive | |
-| A3 | Update and delete without a token are refused and change nothing | negative | |
-| A4 | Wrong credentials get 401 and no token (known defect F5, marked *expected to fail*) | negative | |
-| A5 | A deleted booking can no longer be found | positive | |
+| ID | Scenario | Type |
+|---|---|---|
+| U1 | A customer logs in and sees the product list within 3 seconds | positive |
+| U2 | Login is refused for a locked-out account and for a wrong password | negative |
+| U3 | A customer buys two items and pays item total plus tax | positive |
+| U4 | Checkout is blocked when the postal code is missing | negative |
+| U5 | The price charged is the price shown on the product list | positive |
+| A1 | A created booking reads back unchanged, in the agreed response format | positive |
+| A2 | A partial update with a valid token changes only that field | positive |
+| A3 | Update and delete without a token are refused | negative |
+| A4 | Wrong credentials get 401 and no token (fails today: defect F5) | negative |
+| A5 | A deleted booking can no longer be found | positive |
 
-## Architecture
+U1–U5 run in a real browser on [Sauce Demo](https://www.saucedemo.com). A1–A5 call the [Restful Booker](https://restful-booker.herokuapp.com) API directly, with no browser.
+
+## Two runs
+
+| Run | What it does | Result |
+|---|---|---|
+| **Regression** `npm test` | The 10 scenarios as a normal customer. Runs on every pull request; a failure blocks the merge. | All pass |
+| **Findings** `npm run test:findings` | U1, U3, U4 and U5 again, as 4 demo accounts that are faulty on purpose. | 7 failures = 4 defects ([FINDINGS.md](FINDINGS.md)) |
+
+## How it is built
 
 ```
 src/
-  config/settings.ts   typed, validated settings (one place, safe defaults)
-  pages/               page objects: Login, Inventory, Cart, Checkout
-  api/                 BookingApi client + response contracts (zod schemas)
-  data/                test-data builders and demo accounts
-  fixtures/            test.extend: ready page objects, API client with auto clean-up
+  config/settings.ts   all settings in one place, checked at start-up
+  pages/               one class per screen: Login, Inventory, Cart, Checkout
+  api/                 Booking API client and the expected response format
+  data/                test data and demo accounts
+  fixtures/            gives each test what it needs and cleans up after it
 tests/
-  setup/               logs in once per account, saves the session
-  ui/                  web scenarios U1–U5
-  api/                 API scenarios A1–A5
+  setup/               logs in once per account and saves the session
+  ui/                  U1–U5
+  api/                 A1–A5
 ```
 
-Design decisions and the reasons for them: [docs/architecture.md](docs/architecture.md).
+- Tests describe behaviour only. Locators, URLs and auth live in `src/`, so a UI change means editing one file.
+- No fixed sleeps: tests wait for the page to be ready.
+- Every API test creates its own booking and deletes it afterwards, so tests run in any order.
+- Lint and type checks run on every pull request.
+
+## What a client receives
+
+1. The suite in their own repository.
+2. A CI check on every pull request, plus published reports after each merge.
+3. A findings report with severity, evidence and recommendations.
+4. A handover document and a handover call.
+
+Engagement scope, timeline and indicative prices: [releaseoak.com/services](https://releaseoak.com/services/).
 
 ## Run it yourself
 
@@ -90,25 +69,13 @@ Requires Node.js 20.12 or newer.
 ```bash
 npm ci
 npx playwright install chromium
-npm test                 # regression: must be green
-npm run test:findings    # findings: green while the 5 known defects behave as documented
-npm run check            # type check + lint
+npm test                 # regression: all pass
+npm run test:findings    # findings: 7 failures, the defects in FINDINGS.md
 npm run report           # open the HTML report
 ```
 
-Configuration: every setting has a working default. To point the suite at another environment, copy `.env.example` to `.env` or set environment variables (CI secrets in a pipeline).
-
-| Variable | Default | Used for |
-|---|---|---|
-| `WEB_URL` | `https://www.saucedemo.com` | Web app under test |
-| `API_URL` | `https://restful-booker.herokuapp.com` | API under test |
-| `WEB_PASSWORD` | public demo password | Web login |
-| `API_USER` / `API_PASSWORD` | public demo admin | API token |
-| `LOGIN_BUDGET_MS` | `3000` | Maximum acceptable login time |
-
-The defaults are public demo values, printed on the apps' own pages and docs. Real credentials never go in the repository.
+Every setting has a default. To test another environment, copy `.env.example` to `.env`, or set the variables in CI secrets: `WEB_URL`, `API_URL`, `WEB_PASSWORD`, `API_USER`, `API_PASSWORD`, `LOGIN_BUDGET_MS`. The defaults are the public demo values printed on the apps' own pages.
 
 ## About ReleaseOak
 
-ReleaseOak builds and maintains web and API regression automation for SaaS teams and agencies: scoped work, running in your CI, with a documented handover.
-[releaseoak.com](https://releaseoak.com) · hello@releaseoak.com
+Web and API regression automation for SaaS teams and agencies. [releaseoak.com](https://releaseoak.com) · hello@releaseoak.com

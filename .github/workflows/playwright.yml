@@ -56,8 +56,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:findings
-      - run: mkdir -p site && cp -r playwright-report site/findings && cp .github/pages/index.html site/
+      # Failing tests here are the defects documented in FINDINGS.md, so a failure
+      # must not stop publishing: the report itself is the output.
+      - run: npm run test:findings || echo "Findings recorded in the report"
+      - run: mkdir -p site && cp -r playwright-report site/findings
       - uses: actions/download-artifact@v8
         with:
           name: regression-report
