@@ -8,7 +8,7 @@ import { expect, test } from '../../src/fixtures';
  * `bookingApi` fixture deletes it afterwards, so tests run in any order, in parallel.
  */
 test.describe('Booking API', () => {
-  test('A new booking can be read back unchanged, in the agreed format', { tag: '@smoke' }, async ({ bookingApi }) => {
+  test('A new booking can be read back unchanged, in the agreed format', async ({ bookingApi }) => {
     const payload = aBooking();
     const { bookingid } = await bookingApi.create(payload);
 

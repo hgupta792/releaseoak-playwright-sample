@@ -23,7 +23,7 @@
 
 ## Where to see each defect
 
-The defect search ran 4 website checks again for each of Sauce Demo's broken login names. 7 of those runs failed, and each failure points to one of the defects above. Click a check to open it in the [defect report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/), then click the red row to see the error, a screenshot and a video.
+The faulty-users run (`npm run test:faulty-users`) ran 4 website checks again for each of Sauce Demo's broken login names. 7 of those runs failed, and each failure points to one of the defects above. Click a check to open it in the [faulty users report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/), then click the red row to see the error, a screenshot and a video.
 
 | Login name used | Check that failed | What happened | Defect |
 |---|---|---|---|
@@ -35,7 +35,7 @@ The defect search ran 4 website checks again for each of Sauce Demo's broken log
 | problem_user | [The customer is charged the price shown on the product list](https://hgupta792.github.io/releaseoak-playwright-sample/findings/#?q=s:failed+problem_user+charged) | Stuck on the name and address form | 3 |
 | performance_glitch_user | [A customer can log in and sees the products within the time limit](https://hgupta792.github.io/releaseoak-playwright-sample/findings/#?q=s:failed+performance_glitch_user+limit) | Login took 5.2 seconds | 4 |
 
-Defect 5 is caught by the booking-service check "A wrong password is rejected with 401 Unauthorized". It is marked as a known failure, so the everyday check stays green until the service is fixed.
+Defect 5 is caught by the booking-service check "A wrong password is rejected with 401 Unauthorized". It is marked as a known failure, so the critical checks (`npm run test:critical`) stay green until the service is fixed.
 
 **Why does one defect cause two failures?** A single fault can break more than one journey. For example, a wrong price breaks both the price check and the two-item purchase.
 
