@@ -1,9 +1,11 @@
-# Diagnosis report: Sauce Demo shop and Restful Booker API
+# Findings report: Sauce Demo shop and Restful Booker API
 
-**Type:** sample ReleaseOak engagement on public practice applications. Not a client project.
+**Type:** sample ReleaseOak engagement on public practice applications, not a client project.
 **Prepared by:** ReleaseOak, 30 November 2026.
-**Applications:** [Sauce Demo](https://www.saucedemo.com) (practice web shop by Sauce Labs) and [Restful Booker](https://restful-booker.herokuapp.com) (practice booking API). Both are built for testers, and several Sauce Demo accounts are faulty on purpose. That makes them a fair stand-in for a real product with real defects.
+**Applications:** [Sauce Demo](https://www.saucedemo.com), a practice web shop by Sauce Labs, and [Restful Booker](https://restful-booker.herokuapp.com), a practice booking API.
 **Tooling:** Playwright 1.65 (TypeScript), Chromium, GitHub Actions.
+
+> **Read this first.** Sauce Demo ships accounts that are faulty on purpose, so the web findings below are planted defects. We use them to show *how* we find, classify and report defects, not to claim we discovered them. The API finding is real behaviour of the public Restful Booker service.
 
 ---
 
@@ -11,69 +13,59 @@
 
 | | Result |
 |---|---|
-| Release-critical regression checks written | 14 (9 web, 5 API) |
-| Regression result | **14 / 14 passed**, about 21 s locally |
-| Diagnosis checks (4 journeys x 5 accounts) | 20 run: 12 passed, **8 failed** |
+| Regression suite | **12 / 12 passed** (5 web scenarios + 5 API scenarios, 1 setup step), about 16 s locally |
+| Findings run | the 4 customer journeys replayed as 4 faulty accounts: 16 checks, **7 failed** (Playwright reports 20 tests: these 16 plus 4 login set-up steps) |
+| Repeatability | identical result in 3 consecutive local runs, 30 Nov 2026 |
 | Failures caused by the tests themselves | **0** |
-| Application defects found | **7** (3 high, 3 medium, 1 low) |
-| Performance risk found | **1** (login about 5.1 s for one account, about 60x slower than normal) |
+| Defects found | **4 functional** (3 high, 1 medium) and **1 performance** |
 
-**Bottom line:** the core purchase journey works for a normal shopper and is now guarded on every push. But four of the five "account variants" break at least one release-critical journey. Two of the defects would cost money or orders in a real shop: the price shown is not the price charged, and an order can't be completed.
+**Bottom line:** the normal purchase journey works and is now checked on every pull request. Three account types break the purchase journey in ways that would cost money or orders in a real shop. One of them charges a different price from the one shown.
 
-## 2. What was in scope
+## 2. How every failure is classified
 
-- **Web:** login (valid, locked-out, wrong password, direct URL without login), cart count, two-item checkout with total = item total + tax, postal-code validation, sort by price and by name.
-- **API:** health check, create and read back a booking, update with and without an auth token, delete and confirm it's gone. Each test creates its own booking, so no test depends on shared data.
-- **Diagnosis:** four release-critical journeys (distinct product images, price sort, add then remove from cart, full checkout) run as each demo account.
+Every failure gets exactly one cause, which tells the team who should fix it:
 
-**Out of scope:** other browsers, visual pixel comparison, accessibility, load testing, security testing.
+- **App defect:** the product behaves wrongly. The product team fixes it.
+- **Test issue:** the check itself is wrong or fragile. We fix it, at our cost.
+- **Environment:** data, network or setup is at fault. Ops or whoever owns the environment fixes it.
+
+In this run all 7 failures were **app defects**.
 
 ## 3. Findings
 
-Every failure was classified as one of three causes. That separation tells a team where to send each problem.
+Every finding is produced by an automated test. Run `npm run test:findings` to reproduce it, or open the [published findings report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/) for the screenshot, trace and video of each failure.
 
-- **App defect:** the product behaves wrongly.
-- **Test issue:** the check itself is wrong or fragile.
-- **Environment:** the data, network or setup is at fault.
+| # | Severity | Account | Finding | Caught by | Evidence (local runs, 30 Nov 2026) |
+|---|---|---|---|---|---|
+| F1 | **High** | visual_user | **The price shown is not the price charged.** The product list shows a different, changing price for the backpack on every page load. The cart and checkout charge the catalogue price of $29.99. | U5, U3 | Listed $10.62, $10.12 and $9.39 in three runs; cart $29.99. Two-item order: list totals $87.00 / $49.68 / $159.46, charged $45.98. |
+| F2 | **High** | problem_user, error_user | **"Add to cart" silently fails for some products.** Clicking "Add to cart" on the Bolt T-Shirt does nothing: no error, the badge stays at 1, the button doesn't change. | U3 | Cart badge expected "2", received "1"; screenshot shows the T-Shirt button unchanged. |
+| F3 | **High** | problem_user | **The checkout form scrambles input, so no order can be placed.** Typing a last name overwrites the first-name field, and checkout stops with "Last Name is required" even when the customer filled it in. | U4, U5 | U4 expected "Postal Code is required", received "Error: Last Name is required"; U5 stuck on `checkout-step-one.html`. |
+| F4 | Medium | performance_glitch_user | **Login takes over 5 seconds.** That is above the 3-second budget. Normal accounts log in in well under a second. | U1 | 5,238 ms, 5,250 ms and 5,238 ms in three runs. |
+| F5 | Medium | API (all callers) | **Wrong credentials get "200 OK" instead of "401 Unauthorized".** No token is issued, so access stays blocked. But clients, monitoring and rate limiting can't tell a failed login from a successful one. | A4 | Status 200 with body `{"reason":"Bad credentials"}`. The test is marked *expected to fail* with this ID, so the suite stays green and turns red the day the API is fixed. |
 
-All 8 failures were app defects.
+## 4. Why F4 matters for test stability
 
-| # | Severity | Account | Finding | Evidence |
-|---|---|---|---|---|
-| F1 | **High** | visual_user | **Price shown is not the price charged.** The product list and cart show the backpack at $37.97, but checkout charges the catalogue price of $29.99. All six listed prices differ from the catalogue. | Probe: listed $37.97, cart $37.97; checkout item total $29.99 (diagnosis checkout test passed on item total 29.99); standard_user lists $29.99. |
-| F2 | **High** | error_user | **Order cannot be completed.** "Finish" on the overview page does nothing; the shopper stays on checkout step two and two 401 (Unauthorized) errors appear in the browser console. | Diagnosis test: "thank you" header not found; probe: URL stays at `checkout-step-two.html`, console shows 2 x 401. |
-| F3 | **High** | problem_user | **Checkout form scrambles input.** Typing the last name overwrites the first-name field, and the last name stays empty, so checkout is blocked with "Last Name is required". | Probe: first = "Verma", last = "", then error "Last Name is required". |
-| F4 | Medium | error_user | **Required-field check is bypassed.** The last-name field refuses input, yet "Continue" moves on to the overview with the field empty. This is the opposite failure to F3, and bad data reaches the order. | Probe: lastName value "" and the shopper still reaches step two. |
-| F5 | Medium | problem_user, error_user | **Item can't be removed from the cart.** After "Remove", the cart badge still shows 1. | Diagnosis tests: badge expected 0, received 1 (both accounts). |
-| F6 | Medium | problem_user, error_user, visual_user | **Price sort doesn't sort.** problem_user: the order is unchanged. error_user: the order is unchanged and an alert says "Sorting is broken!". visual_user: the order doesn't match the displayed prices (linked to F1). | Diagnosis tests; probe shows identical order before and after for problem_user and error_user, plus the alert text. |
-| F7 | Low | problem_user | **Every product shows the same broken image.** All six products load the same "404" placeholder image. | Diagnosis test: 6 image sources, 1 distinct (`sl-404-*.jpg`). |
-| P1 | Risk | performance_glitch_user | **Login takes about 5.1 s,** against about 80 ms for other accounts, consistently over 3 runs. | Probe: 5108, 5114, 5106 ms vs 73-89 ms. |
+F4 isn't a functional bug, but it is the classic cause of "flaky" tests:
 
-## 4. Why P1 matters for test stability
-
-P1 isn't a functional bug, but this pattern produces "flaky" tests in real suites:
-
-- **A fixed `sleep(3000)` after login fails every time** for this account. A `sleep(6000)` would pass while adding 6 s to every test, for every user.
-- This suite uses **web-first waits** instead: it waits for the "Products" title and the inventory URL, so it continues as soon as the page is ready. All 4 journeys passed for this account.
-- **Remaining margin:** 5.1 s against a 7 s assertion timeout. If the slowdown grows, these tests will start failing intermittently. The right fix is in the app (find the 5 s delay), not a bigger timeout. If a real client wanted it, we'd also add a login-time budget check that fails loudly above an agreed limit, so it never shows up as an unexplained intermittent failure.
+- A fixed `sleep(3000)` after login **fails every time** for this account. A `sleep(6000)` passes but adds 6 seconds to every test, for every user.
+- This suite uses **web-first waits**: it continues as soon as the product list is visible, so the other journeys still pass for this account.
+- The slowness is caught on purpose by an **explicit time budget** (`LOGIN_BUDGET_MS`, default 3,000 ms). It fails loudly with the measured time instead of showing up as a random timeout.
 
 ## 5. Recommendations, in order
 
-1. **F1, price mismatch:** block release. Add a check that the listed price equals the checkout price for every product. This suite already proves the gap.
-2. **F2 and F4, checkout completion and validation:** fix the 401 on order submission. Add server-side validation so an order with an empty required field is rejected.
-3. **F3 and F5, form and cart wiring:** these look like mis-bound fields and buttons. Each one is a one-line check to keep in the regression suite once fixed.
-4. **P1, slow login:** profile the login path for the affected account, then add a time-budget check.
-5. **Promote the diagnosis journeys into the regression gate once each defect is fixed,** so they can't come back.
+1. **F1, price mismatch:** block release. U5 already proves the gap and will confirm the fix.
+2. **F2 and F3, cart and checkout form:** mis-wired buttons and fields. Each one is already covered by a regression scenario that will stop it coming back.
+3. **F5, login status code:** return 401 for wrong credentials, then remove the `test.fail()` marker in A4.
+4. **F4, slow login:** profile the login path for the affected account and keep the time budget in the regression suite.
+5. **Promote:** once each defect is fixed, the findings run for that account goes green and can join the regression gate.
 
-## 6. What's delivered
+## 6. Scope
 
-- Runnable tests in this repository: `tests/ui`, `tests/api`, `tests/diagnosis`.
-- A CI pipeline (`.github/workflows/playwright.yml`). Regression gates every push and pull request. Diagnosis runs alongside it but never blocks.
-- HTML reports with screenshots on failure and traces on retry, uploaded as CI artifacts.
-- A run guide: [README.md](README.md).
+- **In scope:** login (valid, locked out, wrong password, time budget), cart, two-item checkout with total = items + tax, postal-code validation, price consistency from list to cart to charge. Booking API: contract (response shape), create and read, partial update, refusal without a token, wrong credentials, delete.
+- **Out of scope for this sample:** other browsers, visual comparison, accessibility, load and security testing. Each is a separate, priced add-on in a real engagement.
 
-## 7. Known limitations of this sample
+## 7. Limitations
 
-- Sauce Demo's faulty accounts are deliberate. In a client engagement, each finding would be confirmed with the product owner before it is logged as a defect.
-- Results come from local runs on 30 November 2026 against live public sites, which their owners can change at any time.
-- Chromium only. Adding Firefox and WebKit is a one-line config change, but it doubles run time.
+- The Sauce Demo faulty accounts are deliberate (see the note at the top). In a client engagement each finding is confirmed with the product owner before it is logged as a defect.
+- Results come from live public sites, which their owners can change at any time.
+- Chromium only. Adding Firefox and WebKit is a config change that roughly doubles run time.
