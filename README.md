@@ -36,6 +36,21 @@ npm run test:diagnosis   # diagnosis (20 checks, 8 fail by design: these are the
 npm run report           # open the HTML report
 ```
 
+## Configuration
+
+Everything has a working default, so `npm test` runs with no setup. To point the suite at another environment or other accounts, set environment variables. In CI, use repository secrets.
+
+| Variable | Default | Used for |
+|---|---|---|
+| `WEB_URL` | `https://www.saucedemo.com` | Web app under test |
+| `API_URL` | `https://restful-booker.herokuapp.com` | API under test |
+| `SAUCE_PASSWORD` | public demo password | Web login password |
+| `BOOKER_USER` / `BOOKER_PASSWORD` | public demo admin | API auth token |
+
+PowerShell example: `$env:WEB_URL="https://staging.example.com"; npm test`
+
+The default credentials are public demo values, printed on the apps' own pages and docs. Never commit real credentials: pass them as environment variables or CI secrets.
+
 ## About ReleaseOak
 
 ReleaseOak builds and maintains web and API regression automation for SaaS teams: scoped work, runs in your CI, documented handover. You can [see our services and indicative pricing](https://releaseoak.com/services/), or email hello@releaseoak.com.

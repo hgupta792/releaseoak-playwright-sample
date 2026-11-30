@@ -20,7 +20,7 @@ export default defineConfig({
     ['json', { outputFile: 'reports/results.json' }],
   ],
   use: {
-    baseURL: 'https://www.saucedemo.com',
+    baseURL: process.env.WEB_URL ?? 'https://www.saucedemo.com',
     testIdAttribute: 'data-test',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
@@ -34,7 +34,7 @@ export default defineConfig({
     {
       name: 'regression-api',
       testDir: './tests/api',
-      use: { baseURL: 'https://restful-booker.herokuapp.com' },
+      use: { baseURL: process.env.API_URL ?? 'https://restful-booker.herokuapp.com' },
     },
     {
       name: 'diagnosis',
