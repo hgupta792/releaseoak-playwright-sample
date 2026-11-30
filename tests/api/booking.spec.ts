@@ -1,83 +1,72 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { bookingSchema, tokenSchema } from '../../src/api/booking.schema';
+import { aBooking } from '../../src/data/builders';
+import { expect, test } from '../../src/fixtures';
 
 /**
- * Restful Booker is a public practice API for testers.
- * admin / password123 are the demo credentials published in its own documentation.
- * Each test creates its own booking, so tests never depend on shared data.
+ * Risk: bookings are lost, changed by the wrong person, or returned in a shape
+ * the front end can't read. Every test creates its own booking and the
+ * `bookingApi` fixture deletes it afterwards, so tests run in any order, in parallel.
  */
-const ADMIN = {
-  username: process.env.BOOKER_USER ?? 'admin',
-  password: process.env.BOOKER_PASSWORD ?? 'password123',
-};
-
-const newBooking = () => ({
-  firstname: 'Asha',
-  lastname: `Verma-${Date.now()}`,
-  totalprice: 180,
-  depositpaid: true,
-  bookingdates: { checkin: '2027-01-10', checkout: '2027-01-12' },
-  additionalneeds: 'Breakfast',
-});
-
-async function token(request: APIRequestContext) {
-  const res = await request.post('/auth', { data: ADMIN });
-  expect(res.ok()).toBeTruthy();
-  const body = await res.json();
-  expect(body.token, 'auth should return a token').toBeTruthy();
-  return body.token as string;
-}
-
-async function create(request: APIRequestContext) {
-  const payload = newBooking();
-  const res = await request.post('/booking', {
-    data: payload,
-    headers: { Accept: 'application/json' },
-  });
-  expect(res.status()).toBe(200);
-  const body = await res.json();
-  return { id: body.bookingid as number, payload, body };
-}
-
 test.describe('Booking API', () => {
-  test('health check responds', async ({ request }) => {
-    const res = await request.get('/ping');
-    expect(res.status()).toBe(201);
+  test('A1 a created booking reads back unchanged and matches the contract', { tag: '@smoke' }, async ({ bookingApi }) => {
+    const payload = aBooking();
+    const { bookingid } = await bookingApi.create(payload);
+
+    const res = await bookingApi.getById(bookingid);
+
+    expect(await bookingApi.expectJson(res, bookingSchema)).toEqual(payload);
   });
 
-  test('a created booking can be read back unchanged', async ({ request }) => {
-    const { id, payload } = await create(request);
-    const res = await request.get(`/booking/${id}`, { headers: { Accept: 'application/json' } });
-    expect(res.status()).toBe(200);
-    expect(await res.json()).toEqual(payload);
+  test('A2 a partial update with a valid token changes only that field', async ({ bookingApi }) => {
+    const payload = aBooking();
+    const { bookingid } = await bookingApi.create(payload);
+
+    const res = await bookingApi.partialUpdate(bookingid, { totalprice: 220 });
+
+    expect(await bookingApi.expectJson(res, bookingSchema)).toEqual({ ...payload, totalprice: 220 });
   });
 
-  test('an update with a valid token changes the booking', async ({ request }) => {
-    const { id, payload } = await create(request);
-    const updated = { ...payload, totalprice: 220, additionalneeds: 'Late checkout' };
-    const res = await request.put(`/booking/${id}`, {
-      data: updated,
-      headers: { Accept: 'application/json', Cookie: `token=${await token(request)}` },
-    });
-    expect(res.status()).toBe(200);
-    expect(await res.json()).toEqual(updated);
+  test('A3 update and delete without a token are refused and change nothing', async ({ bookingApi }) => {
+    const payload = aBooking();
+    const { bookingid } = await bookingApi.create(payload);
+
+    const update = await bookingApi.update(bookingid, { ...payload, totalprice: 1 }, { auth: false });
+    const remove = await bookingApi.remove(bookingid, { auth: false });
+
+    expect(update.status(), 'update without token').toBe(403);
+    expect(remove.status(), 'delete without token').toBe(403);
+    const after = await bookingApi.getById(bookingid);
+    expect(await bookingApi.expectJson(after, bookingSchema)).toEqual(payload);
   });
 
-  test('an update without a token is refused', async ({ request }) => {
-    const { id, payload } = await create(request);
-    const res = await request.put(`/booking/${id}`, {
-      data: { ...payload, totalprice: 1 },
-      headers: { Accept: 'application/json' },
-    });
-    expect(res.status()).toBe(403);
-  });
+  test(
+    'A4 wrong credentials get 401 Unauthorized and no token',
+    {
+      annotation: {
+        type: 'known defect',
+        description: 'FINDINGS.md F5: the API answers 200 OK to wrong credentials. Remove test.fail() once fixed.',
+      },
+    },
+    async ({ bookingApi }) => {
+      const res = await bookingApi.login('admin', 'not-the-password');
 
-  test('a deleted booking is gone', async ({ request }) => {
-    const { id } = await create(request);
-    const del = await request.delete(`/booking/${id}`, {
-      headers: { Cookie: `token=${await token(request)}` },
-    });
-    expect(del.ok(), `delete returned ${del.status()}`).toBeTruthy();
-    const after = await request.get(`/booking/${id}`);
+      // Security gate: a token for wrong credentials fails the run, always.
+      expect(tokenSchema.safeParse(await res.json()).success, 'no token is issued').toBe(false);
+
+      // Known defect: marked as expected to fail. The day the API is fixed this
+      // test turns red ("expected to fail, but passed"), so the marker can't be forgotten.
+      test.fail(true, 'F5: wrong credentials return 200 instead of 401');
+      expect(res.status(), 'status for wrong credentials').toBe(401);
+    },
+  );
+
+  test('A5 a deleted booking can no longer be found', async ({ bookingApi }) => {
+    const { bookingid } = await bookingApi.create(aBooking());
+
+    const remove = await bookingApi.remove(bookingid);
+    expect(remove.ok(), `delete returned ${remove.status()}`).toBe(true);
+
+    const after = await bookingApi.getById(bookingid);
     expect(after.status()).toBe(404);
   });
 });

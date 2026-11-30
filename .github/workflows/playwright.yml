@@ -1,49 +1,71 @@
 name: Playwright checks
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  regression:
-    name: Regression (gates merges)
+  # The one check on every pull request: must be green to merge.
+  checks:
+    name: Checks (type check, lint, regression tests)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: regression-report
           path: playwright-report/
           retention-days: 14
 
-  diagnosis:
-    name: Diagnosis (findings, never blocks)
+  # After a merge to main only: run the findings (known-defect) suite and
+  # publish both HTML reports to GitHub Pages, linked from the README.
+  publish:
+    name: Publish test reports
+    needs: checks
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:diagnosis
-      - uses: actions/upload-artifact@v4
-        if: always()
+      # Failing tests here are the defects documented in FINDINGS.md, so a failure
+      # must not stop publishing: the report itself is the output.
+      - run: npm run test:findings || echo "Findings recorded in the report"
+      - run: mkdir -p site && cp -r playwright-report site/findings
+      - uses: actions/download-artifact@v8
         with:
-          name: diagnosis-report
-          path: playwright-report/
-          retention-days: 14
+          name: regression-report
+          path: site/regression
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -1,49 +1,62 @@
-import { expect, test } from '@playwright/test';
-import { CheckoutFlow, InventoryPage, LoginPage } from '../support/pages';
-import { users } from '../support/users';
+import { aShopper } from '../../src/data/builders';
+import { expect, test } from '../../src/fixtures';
+import { sumMoney } from '../../src/utils/money';
 
-test.describe('Cart and checkout', () => {
-  test.beforeEach(async ({ page }) => {
-    const login = new LoginPage(page);
-    await login.open();
-    await login.loginAs(users.standard);
-    await new InventoryPage(page).expectLoaded();
-  });
+const BACKPACK = 'Sauce Labs Backpack';
+const T_SHIRT = 'Sauce Labs Bolt T-Shirt';
 
-  test('cart badge counts the items added', async ({ page }) => {
-    const inventory = new InventoryPage(page);
-    await inventory.addToCart('sauce-labs-backpack');
-    await expect(inventory.cartBadge).toHaveText('1');
-    await inventory.addToCart('sauce-labs-bike-light');
-    await expect(inventory.cartBadge).toHaveText('2');
-  });
+/** Risk: lost orders, wrong charges, bad order data. */
+test.describe('Checkout', () => {
+  test(
+    'U3 a customer buys two items and pays item total plus tax',
+    { tag: ['@critical', '@journey'] },
+    async ({ shop, cart, checkout }) => {
+      const listed = [await shop.priceOf(BACKPACK), await shop.priceOf(T_SHIRT)];
+      await shop.add(BACKPACK);
+      await shop.add(T_SHIRT);
+      await expect(shop.cartBadge).toHaveText('2');
 
-  test('a shopper can buy two items and the totals add up', async ({ page }) => {
-    const inventory = new InventoryPage(page);
-    await inventory.addToCart('sauce-labs-backpack'); // $29.99
-    await inventory.addToCart('sauce-labs-bolt-t-shirt'); // $15.99
+      await shop.openCart();
+      await cart.checkout();
+      await checkout.enterDetails(aShopper());
 
-    const checkout = new CheckoutFlow(page);
-    await checkout.startFromCart();
-    await checkout.fillDetails();
+      const { itemTotal, tax, total } = await checkout.totals();
+      expect(itemTotal, 'item total = sum of listed prices').toBe(sumMoney(listed));
+      expect(total, 'total = item total + tax').toBe(sumMoney([itemTotal, tax]));
 
-    const { itemTotal, tax, total } = await checkout.summary();
-    expect(itemTotal).toBeCloseTo(29.99 + 15.99, 2);
-    expect(total).toBeCloseTo(itemTotal + tax, 2);
+      await checkout.finish();
+      await expect(checkout.completeHeader).toHaveText(/thank you for your order/i);
+      await expect(shop.cartBadge).toBeHidden();
+    },
+  );
 
-    await checkout.finish();
-    await expect(checkout.completeHeader()).toHaveText(/thank you for your order/i);
-    await expect(inventory.cartBadge).toHaveCount(0);
-  });
+  test(
+    'U4 checkout is blocked when the postal code is missing',
+    { tag: ['@journey'] },
+    async ({ page, shop, cart, checkout }) => {
+      await shop.add(BACKPACK);
+      await shop.openCart();
+      await cart.checkout();
+      await checkout.enterDetails(aShopper({ postalCode: '' }));
 
-  test('checkout requires a postal code', async ({ page }) => {
-    const inventory = new InventoryPage(page);
-    await inventory.addToCart('sauce-labs-onesie');
-    const checkout = new CheckoutFlow(page);
-    await checkout.startFromCart();
-    await page.getByTestId('firstName').fill('Asha');
-    await page.getByTestId('lastName').fill('Verma');
-    await page.getByTestId('continue').click();
-    await expect(page.getByTestId('error')).toContainText('Postal Code is required');
-  });
+      await expect(checkout.error).toContainText('Postal Code is required');
+      await expect(page).toHaveURL(/checkout-step-one\.html/);
+    },
+  );
+
+  test(
+    'U5 the price charged is the price shown on the product list and in the cart',
+    { tag: ['@critical', '@journey'] },
+    async ({ shop, cart, checkout }) => {
+      const listedPrice = await shop.priceOf(BACKPACK);
+      await shop.add(BACKPACK);
+      await shop.openCart();
+      expect(await cart.priceOf(BACKPACK), 'cart price = listed price').toBe(listedPrice);
+
+      await cart.checkout();
+      await checkout.enterDetails(aShopper());
+      const { itemTotal } = await checkout.totals();
+      expect(itemTotal, 'charged price = listed price').toBe(listedPrice);
+    },
+  );
 });

@@ -1,32 +1,39 @@
-import { expect, test } from '@playwright/test';
-import { InventoryPage, LoginPage } from '../support/pages';
-import { users } from '../support/users';
+import { settings } from '../../src/config/settings';
+import { demoUsers } from '../../src/data/users';
+import { expect, test } from '../../src/fixtures';
 
+/** Risk: customers can't get in, or the wrong people can. */
 test.describe('Login', () => {
-  test('a standard user reaches the product list', async ({ page }) => {
-    const login = new LoginPage(page);
-    await login.open();
-    await login.loginAs(users.standard);
-    await new InventoryPage(page).expectLoaded();
-  });
+  // These tests are about logging in, so they start without the saved session.
+  test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('a locked-out user sees a clear error and stays on login', async ({ page }) => {
-    const login = new LoginPage(page);
-    await login.open();
-    await login.loginAs(users.lockedOut);
-    await expect(login.error).toContainText('locked out');
-    await expect(page).not.toHaveURL(/inventory/);
-  });
+  test(
+    'U1 a valid customer reaches the product list within the time budget',
+    { tag: ['@smoke', '@journey'] },
+    async ({ loginPage, inventory, demoUser }) => {
+      await loginPage.open();
 
-  test('a wrong password is rejected', async ({ page }) => {
-    const login = new LoginPage(page);
-    await login.open();
-    await login.loginAs(users.standard, 'not-the-password');
-    await expect(login.error).toContainText('do not match');
-  });
+      const started = Date.now();
+      await loginPage.loginAs(demoUser);
+      await inventory.expectLoaded();
+      const elapsed = Date.now() - started;
 
-  test('the product list cannot be opened without logging in', async ({ page }) => {
-    await page.goto('/inventory.html');
-    await expect(new LoginPage(page).error).toContainText('only access');
-  });
+      expect(elapsed, `login took ${elapsed} ms`).toBeLessThan(settings.LOGIN_BUDGET_MS);
+    },
+  );
+
+  const refusals = [
+    { scenario: 'a locked-out account', user: demoUsers.lockedOut, password: settings.WEB_PASSWORD, message: 'this user has been locked out' },
+    { scenario: 'a wrong password', user: demoUsers.standard, password: 'not-the-password', message: 'do not match any user' },
+  ];
+
+  for (const { scenario, user, password, message } of refusals) {
+    test(`U2 login is refused for ${scenario}, with a clear message`, async ({ page, loginPage }) => {
+      await loginPage.open();
+      await loginPage.loginAs(user, password);
+
+      await expect(loginPage.error).toContainText(message);
+      await expect(page).not.toHaveURL(/inventory/);
+    });
+  }
 });
