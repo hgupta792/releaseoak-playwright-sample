@@ -1,6 +1,6 @@
 import { aShopper } from '../../src/data/builders';
 import { expect, test } from '../../src/fixtures';
-import { sumMoney } from '../../src/pages/money';
+import { sumMoney } from '../../src/utils/money';
 
 const BACKPACK = 'Sauce Labs Backpack';
 const T_SHIRT = 'Sauce Labs Bolt T-Shirt';

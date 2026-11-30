@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { parseMoney } from './money';
+import { parseMoney } from '../utils/money';
 
 export class CartPage {
   readonly items: Locator;

@@ -12,20 +12,18 @@ test.describe('Booking API', () => {
     const payload = aBooking();
     const { bookingid } = await bookingApi.create(payload);
 
-    const res = await bookingApi.get(bookingid);
+    const res = await bookingApi.getById(bookingid);
 
-    expect(res.status()).toBe(200);
-    expect(bookingSchema.parse(await res.json())).toEqual(payload);
+    expect(await bookingApi.expectJson(res, bookingSchema)).toEqual(payload);
   });
 
   test('A2 a partial update with a valid token changes only that field', async ({ bookingApi }) => {
     const payload = aBooking();
     const { bookingid } = await bookingApi.create(payload);
 
-    const res = await bookingApi.patch(bookingid, { totalprice: 220 });
+    const res = await bookingApi.partialUpdate(bookingid, { totalprice: 220 });
 
-    expect(res.status()).toBe(200);
-    expect(bookingSchema.parse(await res.json())).toEqual({ ...payload, totalprice: 220 });
+    expect(await bookingApi.expectJson(res, bookingSchema)).toEqual({ ...payload, totalprice: 220 });
   });
 
   test('A3 update and delete without a token are refused and change nothing', async ({ bookingApi }) => {
@@ -33,12 +31,12 @@ test.describe('Booking API', () => {
     const { bookingid } = await bookingApi.create(payload);
 
     const update = await bookingApi.update(bookingid, { ...payload, totalprice: 1 }, { auth: false });
-    const remove = await bookingApi.delete(bookingid, { auth: false });
+    const remove = await bookingApi.remove(bookingid, { auth: false });
 
     expect(update.status(), 'update without token').toBe(403);
     expect(remove.status(), 'delete without token').toBe(403);
-    const after = await bookingApi.get(bookingid);
-    expect(bookingSchema.parse(await after.json())).toEqual(payload);
+    const after = await bookingApi.getById(bookingid);
+    expect(await bookingApi.expectJson(after, bookingSchema)).toEqual(payload);
   });
 
   test(
@@ -65,10 +63,10 @@ test.describe('Booking API', () => {
   test('A5 a deleted booking can no longer be found', async ({ bookingApi }) => {
     const { bookingid } = await bookingApi.create(aBooking());
 
-    const remove = await bookingApi.delete(bookingid);
+    const remove = await bookingApi.remove(bookingid);
     expect(remove.ok(), `delete returned ${remove.status()}`).toBe(true);
 
-    const after = await bookingApi.get(bookingid);
+    const after = await bookingApi.getById(bookingid);
     expect(after.status()).toBe(404);
   });
 });
