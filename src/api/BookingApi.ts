@@ -10,12 +10,9 @@ import {
 type AuthMode = { auth?: boolean };
 
 /**
- * Client for the Booking API: the API equivalent of a page object.
- * Tests describe intent ("create a booking", "delete without a token");
- * URLs, headers and the auth cookie live here, in one place.
- *
- * Methods that a test may want to assert negatively return the raw response.
- * `create` is a setup step, so it asserts success itself and returns typed data.
+ * Booking API client: the API equivalent of a page object. URLs, headers and the
+ * auth cookie live here. Most methods return the raw response so tests can check
+ * failures; `create` is a set-up step, so it checks success itself.
  */
 export class BookingApi {
   private cachedToken?: string;

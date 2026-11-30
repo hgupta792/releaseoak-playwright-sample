@@ -8,7 +8,7 @@
 
 - 10 regression scenarios (5 web, 5 API) guarding login, purchase, price consistency, validation, and the booking API's contract, auth and data lifecycle.
 - A GitHub Actions pipeline that **blocks merges** when a scenario fails, and publishes the HTML reports after each merge to main.
-- A findings run that replays the customer journeys as other account types, a known-defect register (`src/data/known-defects.ts`) and [FINDINGS.md](FINDINGS.md) with 5 classified defects. The findings run is green while those defects behave as documented, and turns red when something changes.
+- A findings run that replays the customer journeys as other account types, and [FINDINGS.md](FINDINGS.md) with 5 classified defects.
 
 ## 2. Day-to-day use
 
@@ -35,12 +35,10 @@
 5. Tag it: `@smoke` if it must run on every commit, `@critical` if it protects money or access, `@journey` if the findings run should replay it per account.
 6. Run `npm run check && npm test`, then open a pull request. CI must be green.
 
-## 5. Known defects and their markers
+## 5. When a defect is fixed
 
-| Finding | Where it's marked | What to do when it's fixed |
-|---|---|---|
-| F5 (API returns 200 for wrong credentials) | `test.fail()` in A4, `tests/api/booking.spec.ts` | A4 turns red with "expected to fail, but passed". Delete the `test.fail()` line. |
-| F1–F4 (faulty accounts) | `src/data/known-defects.ts` (findings run) | The findings run turns red ("expected to fail, but passed"). Remove the entry; once an account has none left, add it to the regression projects. |
+- **F5 (API):** A4 is marked `test.fail()`. Once the API is fixed, A4 reports "expected to fail, but passed". Delete that line.
+- **F1–F4 (faulty accounts):** the matching findings tests start passing. Once all 4 journeys pass for an account, it can join the regression run.
 
 ## 6. Secrets and access
 
@@ -48,9 +46,7 @@
 - The suite only needs a test account and a test environment, never production data.
 - Ownership of the code is set out in the engagement contract.
 
-## 7. Recommended next steps
+## 7. Next steps
 
-1. Fix F1 before the next release (pricing).
-2. Add Firefox and WebKit projects if your traffic justifies it (roughly doubles run time).
-3. Add an accessibility smoke check (`@axe-core/playwright`) to the login and checkout pages.
-4. Review flaky-test history monthly; any test that needed a retry gets fixed within the sprint.
+1. Fix F1 before the next release (see FINDINGS.md section 5).
+2. Add Firefox and WebKit if your users need them (roughly doubles run time).

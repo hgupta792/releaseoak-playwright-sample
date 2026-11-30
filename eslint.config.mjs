@@ -10,7 +10,7 @@ export default tseslint.config(
   {
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     rules: {
-      // A missing `await` is the most common cause of flaky Playwright tests.
+      // A missing `await` is a frequent cause of flaky tests.
       '@typescript-eslint/no-floating-promises': 'error',
     },
   },

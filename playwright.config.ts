@@ -6,8 +6,8 @@ import { authFile, demoUsers, faultyUsers, type DemoUser } from './src/data/user
  * Two runs, one suite:
  * - Regression (`npm test`): ui + api projects. Must be green; gates every pull request.
  * - Findings (`npm run test:findings`): the same customer journeys (@journey) replayed
- *   as each deliberately faulty demo account. Known defects (src/data/known-defects.ts)
- *   are marked expected-to-fail, so this run is green until the app changes.
+ *   as each deliberately faulty demo account. Its failures are the
+ *   defects documented in FINDINGS.md. It never gates a merge.
  */
 const CI = !!process.env.CI;
 
