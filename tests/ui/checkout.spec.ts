@@ -9,7 +9,7 @@ const T_SHIRT = 'Sauce Labs Bolt T-Shirt';
 test.describe('Checkout', () => {
   test(
     'A customer buys two items and pays the item total plus tax',
-    { tag: ['@critical', '@journey'] },
+    { tag: '@per-user' },
     async ({ shop, cart, checkout }) => {
       const listed = [await shop.priceOf(BACKPACK), await shop.priceOf(T_SHIRT)];
       await shop.add(BACKPACK);
@@ -32,7 +32,7 @@ test.describe('Checkout', () => {
 
   test(
     'Checkout stops when the postal code is missing',
-    { tag: ['@journey'] },
+    { tag: '@per-user' },
     async ({ page, shop, cart, checkout }) => {
       await shop.add(BACKPACK);
       await shop.openCart();
@@ -46,7 +46,7 @@ test.describe('Checkout', () => {
 
   test(
     'The customer is charged the price shown on the product list',
-    { tag: ['@critical', '@journey'] },
+    { tag: '@per-user' },
     async ({ shop, cart, checkout }) => {
       const listedPrice = await shop.priceOf(BACKPACK);
       await shop.add(BACKPACK);

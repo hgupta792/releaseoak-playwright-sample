@@ -9,7 +9,7 @@ test.describe('Login', () => {
 
   test(
     'A customer can log in and sees the products within the time limit',
-    { tag: ['@smoke', '@journey'] },
+    { tag: '@per-user' },
     async ({ loginPage, inventory, demoUser }) => {
       await loginPage.open();
 

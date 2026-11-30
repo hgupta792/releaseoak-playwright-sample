@@ -4,10 +4,10 @@ import { authFile, demoUsers, faultyUsers, type DemoUser } from './src/data/user
 
 /**
  * Two runs, one suite:
- * - Regression (`npm test`): ui + api projects. Must be green; gates every pull request.
- * - Findings (`npm run test:findings`): the same customer journeys (@journey) replayed
- *   as each deliberately faulty demo account. Its failures are the
- *   defects documented in FINDINGS.md. It never gates a merge.
+ * - `npm run test:critical`: the 11 checks (ui + api projects) as a normal customer.
+ *   Must pass; runs on every pull request.
+ * - `npm run test:faulty-users`: the website checks tagged @per-user, run again as each
+ *   deliberately faulty demo account. Its failures are the defects in FINDINGS.md.
  */
 const CI = !!process.env.CI;
 
@@ -33,7 +33,7 @@ export default defineConfig<{ demoUser: DemoUser }>({
     screenshot: 'only-on-failure',
   },
   projects: [
-    // Regression
+    // npm run test:critical
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
@@ -54,17 +54,17 @@ export default defineConfig<{ demoUser: DemoUser }>({
       },
     },
 
-    // Findings
+    // npm run test:faulty-users
     {
-      name: 'findings-setup',
+      name: 'setup-faulty-users',
       testMatch: /auth\.setup\.ts/,
       grepInvert: new RegExp(demoUsers.standard),
     },
     ...faultyUsers.map((user) => ({
-      name: `findings-${user}`,
+      name: `faulty-user-${user}`,
       testDir: './tests/ui',
-      grep: /@journey/,
-      dependencies: ['findings-setup'],
+      grep: /@per-user/,
+      dependencies: ['setup-faulty-users'],
       retries: 0,
       use: {
         ...devices['Desktop Chrome'],

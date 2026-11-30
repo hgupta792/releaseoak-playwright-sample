@@ -8,16 +8,16 @@
 
 - **11 automatic checks**: 6 on the website and 5 on the booking service. They cover logging in, paying the right amount, required checkout fields and keeping bookings safe. The list is in the [README](README.md).
 - **An automatic gate.** Every proposed change (pull request) runs the checks, and a change can't be merged while one fails.
-- **Published reports.** After every merge, the latest results go online: the [everyday check report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/) and the [defect report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/).
+- **Published reports.** After every merge, the latest results go online: the [critical checks report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/) and the [faulty users report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/).
 - **A defect report**, [FINDINGS.md](FINDINGS.md), with 5 defects and what to fix first.
 
-## 2. Everyday use
+## 2. How to run the tests
 
 | I want to… | Do this |
 |---|---|
-| Run the checks before a release | `npm test` |
-| Run only the most important checks (a quick smoke test) | `npm run test:smoke` |
-| Run the checks against our staging site | set `WEB_URL` and `API_URL` (see `.env.example`), then `npm test` |
+| Run the 11 critical checks (before a release; CI runs them on every change) | `npm run test:critical` |
+| Run the website checks for each faulty login name, to see the defects | `npm run test:faulty-users` |
+| Run the checks against our staging site | set `WEB_URL` and `API_URL` (see `.env.example`), then `npm run test:critical` |
 | See why a check failed | `npm run report`, click the failed check, look at the screenshot or video |
 | Check the code is tidy, as the gate does | `npm run check` |
 
@@ -32,13 +32,13 @@
 1. Write down what could go wrong in plain words, for example: "customers can't use a discount code".
 2. For a new screen, add a page class in `src/pages/`. For a new API, add a class in `src/api/` that extends `ApiClient`, with one method per endpoint (copy `BookingApi`). Register it in `src/fixtures/index.ts`.
 3. Write the check in `tests/ui/` or `tests/api/`. Give it a plain-sentence name, because that name appears in the reports.
-4. Tag it: `@smoke` if it must run on every change, `@critical` if it protects money or access, `@journey` if the defect search should also run it for each demo login name.
-5. Run `npm run check && npm test`, then open a pull request. The gate must be green.
+4. If it is a website check that should also run for every login name, tag it `@per-user`.
+5. Run `npm run check && npm run test:critical`, then open a pull request. The gate must be green.
 
 ## 5. When a defect is fixed
 
 - **Defect 5 (booking service):** its check is marked as a known failure with `test.fail()` in `tests/api/booking.spec.ts`. Once the service is fixed, the check reports "expected to fail, but passed". Delete that line.
-- **Defects 1–4 (shop):** the matching runs in the defect search start passing. Once a login name passes all its runs, it can join the everyday check.
+- **Defects 1–4 (shop):** the matching runs in `npm run test:faulty-users` start passing. Once a login name passes all its runs, it can join the critical checks.
 
 ## 6. Passwords and access
 

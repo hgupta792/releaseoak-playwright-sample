@@ -4,13 +4,13 @@
   "private": true,
   "description": "Sample ReleaseOak engagement: production-grade Playwright regression suite (web + API), CI gate, findings report and handover, on public practice apps.",
   "scripts": {
-    "test": "playwright test --project=ui --project=api",
-    "test:smoke": "playwright test --project=ui --project=api --grep @smoke",
-    "test:findings": "playwright test --project=findings-*",
-    "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "test": "npm run test:critical",
+    "test:critical": "playwright test --project=ui --project=api",
+    "test:faulty-users": "playwright test --project=faulty-user-*",
+    "report": "playwright show-report",
     "check": "npm run typecheck && npm run lint",
-    "report": "playwright show-report"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
   },
   "author": "ReleaseOak (https://releaseoak.com)",
   "license": "MIT",

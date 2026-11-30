@@ -12,8 +12,8 @@ This is a sample project by [ReleaseOak](https://releaseoak.com). It shows what 
 - **What we built:** 11 automatic checks of the things that would hurt most if they broke, such as logging in, paying the right amount and keeping bookings safe. They run on every proposed change, and the change can't go live if a check fails.
 - **What we found:** 5 defects. The most serious: the shop shows one price and charges another.
 - **See the results** (no installation needed):
-  - [Everyday check report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/): the 11 checks, all passing (plus one login step that runs first).
-  - [Defect report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/): each defect, with a screenshot and a video of it happening.
+  - [Critical checks report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/): the 11 checks, all passing (plus one login step that runs first).
+  - [Faulty users report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/): each defect, with a screenshot and a video of it happening.
   - [FINDINGS.md](FINDINGS.md): the defects explained in plain language, and what to fix first.
   - [HANDOVER.md](HANDOVER.md): how a client's team runs and extends the checks after we leave.
 
@@ -40,10 +40,25 @@ This is a sample project by [ReleaseOak](https://releaseoak.com). It shows what 
 | A wrong password is rejected with "401 Unauthorized" and no login token | **Currently fails: Defect 5** in FINDINGS.md |
 | A deleted booking can no longer be found | Deleting really deletes |
 
-## Two kinds of test run
+## How to run the tests
 
-1. **The everyday check** runs all 11 checks as a normal customer, on every proposed change. If one fails, the change is blocked. → [report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/)
-2. **The defect search.** Sauce Demo includes 4 extra login names that are broken on purpose, so testers can practise. We ran 4 of the website checks again, logged in as each of them. A check that fails there has found a defect. → [report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/), explained in [FINDINGS.md](FINDINGS.md)
+First-time setup (needs Node.js 20.12 or newer):
+
+```bash
+npm ci
+npx playwright install chromium
+```
+
+Then there are two commands:
+
+| Command | What it runs | When to run it |
+|---|---|---|
+| `npm run test:critical` | The 11 checks above, as a normal customer. All should pass. | Before every release, and on every proposed change (CI runs it automatically). |
+| `npm run test:faulty-users` | 4 of the website checks again, logged in as each of Sauce Demo's 4 login names that are broken on purpose. 7 runs fail, and those failures are the defects in [FINDINGS.md](FINDINGS.md). | When you want to see the defects for yourself (CI runs it after every merge). |
+
+To see the results, run `npm run report`: it opens the report of the last run in your browser.
+
+The latest online reports: [critical checks](https://hgupta792.github.io/releaseoak-playwright-sample/regression/) · [faulty users](https://hgupta792.github.io/releaseoak-playwright-sample/findings/)
 
 ## What a client receives
 
@@ -80,18 +95,12 @@ tests/
 - Every booking test creates its own booking and deletes it afterwards, so tests can run in any order.
 - Lint and type checks run with the tests on every change.
 
-**Run it yourself** (Node.js 20.12 or newer):
-
-```bash
-npm ci
-npx playwright install chromium
-npm test                 # the everyday check: all pass
-npm run test:findings    # the defect search: 7 failures, explained in FINDINGS.md
-npm run report           # open the report of the last run
-```
+- `npm run check` runs the type check and lint, the same as CI. Website checks tagged `@per-user` are the ones repeated for each faulty login name.
 
 Every setting has a default. To test another environment, copy `.env.example` to `.env`, or set these as CI secrets: `WEB_URL`, `API_URL`, `WEB_PASSWORD`, `API_USER`, `API_PASSWORD`, `LOGIN_BUDGET_MS`. The defaults are the public demo values printed on the practice sites.
 
 ## About ReleaseOak
 
-We set up and maintain automated testing for software companies and agencies. [releaseoak.com](https://releaseoak.com) · hello@releaseoak.com
+We set up and maintain automated testing for software companies and agencies.
+
+Built by **Himanshu Gupta**, founder of ReleaseOak · [LinkedIn](https://www.linkedin.com/in/himanshu-gupta-36bb3b398) · [releaseoak.com](https://releaseoak.com) · hello@releaseoak.com

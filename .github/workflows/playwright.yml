@@ -26,7 +26,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      - run: npm run test:critical
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -58,7 +58,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # Failing tests here are the defects documented in FINDINGS.md, so a failure
       # must not stop publishing: the report itself is the output.
-      - run: npm run test:findings || echo "Findings recorded in the report"
+      - run: npm run test:faulty-users || echo "Faulty-user failures recorded in the report"
       - run: mkdir -p site && cp -r playwright-report site/findings
       - uses: actions/download-artifact@v8
         with:
