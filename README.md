@@ -39,7 +39,9 @@ U1–U5 run in a real browser on [Sauce Demo](https://www.saucedemo.com). A1–A
 src/
   config/settings.ts   all settings in one place, checked at start-up
   pages/               one class per screen: Login, Inventory, Cart, Checkout
-  api/                 Booking API client and the expected response format
+  utils/               small helpers (reading prices)
+  api/                 ApiClient (get/post/put/patch/delete for any API),
+                       BookingApi (booking endpoints), expected response format
   data/                test data and demo accounts
   fixtures/            gives each test what it needs and cleans up after it
 tests/

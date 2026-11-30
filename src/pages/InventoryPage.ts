@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { parseMoney } from './money';
+import { parseMoney } from '../utils/money';
 
 export class InventoryPage {
   readonly title: Locator;

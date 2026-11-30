@@ -29,7 +29,7 @@
 ## 4. Adding a scenario
 
 1. Name the risk first: *"customers can't apply a discount code"*.
-2. If the screen is new, add a page object in `src/pages/` and register it in `src/fixtures/index.ts`.
+2. If the screen is new, add a page object in `src/pages/`. If the API is new, add a class that extends `ApiClient` in `src/api/` with its endpoints (see `BookingApi`). Register either one in `src/fixtures/index.ts`.
 3. Write the test in `tests/ui/` or `tests/api/`. Import `test` and `expect` from `src/fixtures`, never from `@playwright/test`.
 4. Use `getByTestId` / `getByRole` locators, web-first assertions (`await expect(locator)…`) and data builders from `src/data/builders.ts`.
 5. Tag it: `@smoke` if it must run on every commit, `@critical` if it protects money or access, `@journey` if the findings run should replay it per account.

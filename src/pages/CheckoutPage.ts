@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Shopper } from '../data/builders';
-import { parseMoney } from './money';
+import { parseMoney } from '../utils/money';
 
 /** Checkout is three screens: your details, overview, complete. */
 export class CheckoutPage {
