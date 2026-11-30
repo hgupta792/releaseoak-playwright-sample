@@ -1,56 +1,83 @@
-# ReleaseOak sample engagement: Playwright regression + diagnosis
+# ReleaseOak sample engagement: release checks for a web shop and its API
 
-A worked example of what a ReleaseOak engagement delivers. It's built on two public practice applications, not a client project:
+[![Playwright checks](https://github.com/hgupta792/releaseoak-playwright-sample/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/hgupta792/releaseoak-playwright-sample/actions/workflows/playwright.yml)
 
-- **[Sauce Demo](https://www.saucedemo.com):** a practice web shop by Sauce Labs. Some accounts are faulty on purpose.
-- **[Restful Booker](https://restful-booker.herokuapp.com):** a practice booking API for testers.
+Regressions reach production when nothing checks the critical customer journeys before a release. This repository is what a client receives at the end of a ReleaseOak *Regression automation* engagement. It uses two public practice apps, because client work is confidential.
 
-**Read the findings first:** [FINDINGS.md](FINDINGS.md). 14 regression checks pass, and a diagnosis run found 7 application defects and one performance risk. Each failure is classified as an app defect, a test issue or an environment problem.
+- **[Regression report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/)**: the 10 scenarios, all passing.
+- **[Findings report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/)**: the defects, each with a screenshot, video and trace.
+- **[FINDINGS.md](FINDINGS.md)**: what is broken, how serious it is, and what to fix first.
+- **[HANDOVER.md](HANDOVER.md)**: how the client team runs and extends the suite.
 
-## What's inside
+## The 10 scenarios
 
-| Folder | Purpose | Gates CI? |
+| ID | Scenario | Type |
 |---|---|---|
-| `tests/ui` | Release-critical web journeys: login, cart, checkout totals, sorting | Yes |
-| `tests/api` | Booking API: create, read, update with and without auth, delete | Yes |
-| `tests/diagnosis` | The same journeys run as each faulty demo account; failures are findings | No |
-| `tests/support` | Page objects and test data (public demo values only) | |
-| `.github/workflows/playwright.yml` | CI: regression gates pushes and pull requests; diagnosis runs alongside | |
+| U1 | A customer logs in and sees the product list within 3 seconds | positive |
+| U2 | Login is refused for a locked-out account and for a wrong password | negative |
+| U3 | A customer buys two items and pays item total plus tax | positive |
+| U4 | Checkout is blocked when the postal code is missing | negative |
+| U5 | The price charged is the price shown on the product list | positive |
+| A1 | A created booking reads back unchanged, in the agreed response format | positive |
+| A2 | A partial update with a valid token changes only that field | positive |
+| A3 | Update and delete without a token are refused | negative |
+| A4 | Wrong credentials get 401 and no token (fails today: defect F5) | negative |
+| A5 | A deleted booking can no longer be found | positive |
 
-Design choices you'd get in a client suite:
+U1–U5 run in a real browser on [Sauce Demo](https://www.saucedemo.com). A1–A5 call the [Restful Booker](https://restful-booker.herokuapp.com) API directly, with no browser.
 
-- **Web-first waits, no fixed sleeps.** Tests wait for the page to be ready, which tolerates the demo's 5-second slow login without padding every test.
-- **Independent test data.** Every API test creates its own booking, so tests can run in any order and in parallel.
-- **Stable locators.** The tests use the app's `data-test` attributes, not CSS paths that break on a redesign.
-- **Evidence on failure.** Each failure keeps a screenshot, and retried tests record a trace, viewable in the HTML report.
+## Two runs
 
-## Run it
+| Run | What it does | Result |
+|---|---|---|
+| **Regression** `npm test` | The 10 scenarios as a normal customer. Runs on every pull request; a failure blocks the merge. | All pass |
+| **Findings** `npm run test:findings` | U1, U3, U4 and U5 again, as 4 demo accounts that are faulty on purpose. | 7 failures = 4 defects ([FINDINGS.md](FINDINGS.md)) |
 
-Requires Node.js 20 or newer.
+## How it is built
+
+```
+src/
+  config/settings.ts   all settings in one place, checked at start-up
+  pages/               one class per screen: Login, Inventory, Cart, Checkout
+  utils/               small helpers (reading prices)
+  api/                 ApiClient (get/post/put/patch/delete for any API),
+                       BookingApi (booking endpoints), expected response format
+  data/                test data and demo accounts
+  fixtures/            gives each test what it needs and cleans up after it
+tests/
+  setup/               logs in once per account and saves the session
+  ui/                  U1–U5
+  api/                 A1–A5
+```
+
+- Tests describe behaviour only. Locators, URLs and auth live in `src/`, so a UI change means editing one file.
+- No fixed sleeps: tests wait for the page to be ready.
+- Every API test creates its own booking and deletes it afterwards, so tests run in any order.
+- Lint and type checks run on every pull request.
+
+## What a client receives
+
+1. The suite in their own repository.
+2. A CI check on every pull request, plus published reports after each merge.
+3. A findings report with severity, evidence and recommendations.
+4. A handover document and a handover call.
+
+Engagement scope, timeline and indicative prices: [releaseoak.com/services](https://releaseoak.com/services/).
+
+## Run it yourself
+
+Requires Node.js 20.12 or newer.
 
 ```bash
 npm ci
 npx playwright install chromium
-npm test                 # regression (14 checks)
-npm run test:diagnosis   # diagnosis (20 checks, 8 fail by design: these are the findings)
+npm test                 # regression: all pass
+npm run test:findings    # findings: 7 failures, the defects in FINDINGS.md
 npm run report           # open the HTML report
 ```
 
-## Configuration
-
-Everything has a working default, so `npm test` runs with no setup. To point the suite at another environment or other accounts, set environment variables. In CI, use repository secrets.
-
-| Variable | Default | Used for |
-|---|---|---|
-| `WEB_URL` | `https://www.saucedemo.com` | Web app under test |
-| `API_URL` | `https://restful-booker.herokuapp.com` | API under test |
-| `SAUCE_PASSWORD` | public demo password | Web login password |
-| `BOOKER_USER` / `BOOKER_PASSWORD` | public demo admin | API auth token |
-
-PowerShell example: `$env:WEB_URL="https://staging.example.com"; npm test`
-
-The default credentials are public demo values, printed on the apps' own pages and docs. Never commit real credentials: pass them as environment variables or CI secrets.
+Every setting has a default. To test another environment, copy `.env.example` to `.env`, or set the variables in CI secrets: `WEB_URL`, `API_URL`, `WEB_PASSWORD`, `API_USER`, `API_PASSWORD`, `LOGIN_BUDGET_MS`. The defaults are the public demo values printed on the apps' own pages.
 
 ## About ReleaseOak
 
-ReleaseOak builds and maintains web and API regression automation for SaaS teams: scoped work, runs in your CI, documented handover. You can [see our services and indicative pricing](https://releaseoak.com/services/), or email hello@releaseoak.com.
+Web and API regression automation for SaaS teams and agencies. [releaseoak.com](https://releaseoak.com) · hello@releaseoak.com

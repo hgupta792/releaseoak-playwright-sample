@@ -1,18 +1,30 @@
-﻿{
+{
   "name": "releaseoak-playwright-sample",
   "version": "1.0.0",
   "private": true,
-  "description": "Sample ReleaseOak engagement: release-critical web and API regression checks plus a diagnosis run, on public practice apps.",
+  "description": "Sample ReleaseOak engagement: production-grade Playwright regression suite (web + API), CI gate, findings report and handover, on public practice apps.",
   "scripts": {
-    "test": "playwright test --project=regression-ui --project=regression-api",
-    "test:diagnosis": "playwright test --project=diagnosis",
+    "test": "playwright test --project=ui --project=api",
+    "test:smoke": "playwright test --project=ui --project=api --grep @smoke",
+    "test:findings": "playwright test --project=findings-*",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint",
     "report": "playwright show-report"
   },
   "author": "ReleaseOak (https://releaseoak.com)",
   "license": "MIT",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
-    "typescript": "^7.0.2"
+    "eslint": "^10.16.0",
+    "eslint-plugin-playwright": "2.12",
+    "typescript": "~6.0",
+    "typescript-eslint": "8.74",
+    "zod": "4.6"
+  },
+  "engines": {
+    "node": ">=20.12"
   }
 }

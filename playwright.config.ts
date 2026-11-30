@@ -1,17 +1,22 @@
 import { defineConfig, devices } from '@playwright/test';
+import { settings } from './src/config/settings';
+import { authFile, demoUsers, faultyUsers, type DemoUser } from './src/data/users';
 
 /**
- * Two kinds of run:
- * - "regression": the checks that gate a release. Must be green.
- * - "diagnosis": the same journeys run as the demo app's deliberately faulty users.
- *   Failures here are findings about the application, not test failures. They never gate CI.
+ * Two runs, one suite:
+ * - Regression (`npm test`): ui + api projects. Must be green; gates every pull request.
+ * - Findings (`npm run test:findings`): the same customer journeys (@journey) replayed
+ *   as each deliberately faulty demo account. Its failures are the
+ *   defects documented in FINDINGS.md. It never gates a merge.
  */
-export default defineConfig({
+const CI = !!process.env.CI;
+
+export default defineConfig<{ demoUser: DemoUser }>({
   testDir: './tests',
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  forbidOnly: CI,
+  retries: CI ? 1 : 0,
+  workers: CI ? 2 : undefined,
   timeout: 30_000,
   expect: { timeout: 7_000 },
   reporter: [
@@ -20,27 +25,55 @@ export default defineConfig({
     ['json', { outputFile: 'reports/results.json' }],
   ],
   use: {
-    baseURL: process.env.WEB_URL ?? 'https://www.saucedemo.com',
+    baseURL: settings.WEB_URL,
     testIdAttribute: 'data-test',
+    actionTimeout: 10_000,
+    navigationTimeout: 15_000,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
   projects: [
+    // Regression
     {
-      name: 'regression-ui',
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
+      grep: new RegExp(demoUsers.standard),
+    },
+    {
+      name: 'ui',
       testDir: './tests/ui',
-      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Chrome'], storageState: authFile(demoUsers.standard) },
     },
     {
-      name: 'regression-api',
+      name: 'api',
       testDir: './tests/api',
-      use: { baseURL: process.env.API_URL ?? 'https://restful-booker.herokuapp.com' },
+      use: {
+        baseURL: settings.API_URL,
+        extraHTTPHeaders: { Accept: 'application/json' },
+      },
     },
+
+    // Findings
     {
-      name: 'diagnosis',
-      testDir: './tests/diagnosis',
-      retries: 0,
-      use: { ...devices['Desktop Chrome'] },
+      name: 'findings-setup',
+      testMatch: /auth\.setup\.ts/,
+      grepInvert: new RegExp(demoUsers.standard),
     },
+    ...faultyUsers.map((user) => ({
+      name: `findings-${user}`,
+      testDir: './tests/ui',
+      grep: /@journey/,
+      dependencies: ['findings-setup'],
+      retries: 0,
+      use: {
+        ...devices['Desktop Chrome'],
+        demoUser: user,
+        storageState: authFile(user),
+        screenshot: 'on' as const,
+        video: 'on' as const,
+        trace: 'on' as const,
+      },
+    })),
   ],
 });
