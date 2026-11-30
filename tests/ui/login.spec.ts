@@ -8,7 +8,7 @@ test.describe('Login', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test(
-    'U1 a valid customer reaches the product list within the time budget',
+    'A customer can log in and sees the products within the time limit',
     { tag: ['@smoke', '@journey'] },
     async ({ loginPage, inventory, demoUser }) => {
       await loginPage.open();
@@ -28,7 +28,7 @@ test.describe('Login', () => {
   ];
 
   for (const { scenario, user, password, message } of refusals) {
-    test(`U2 login is refused for ${scenario}, with a clear message`, async ({ page, loginPage }) => {
+    test(`Login is refused for ${scenario}, with a clear message`, async ({ page, loginPage }) => {
       await loginPage.open();
       await loginPage.loginAs(user, password);
 

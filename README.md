@@ -1,83 +1,97 @@
-# ReleaseOak sample engagement: release checks for a web shop and its API
+# Automated release checks for an online shop and its booking service
 
 [![Playwright checks](https://github.com/hgupta792/releaseoak-playwright-sample/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/hgupta792/releaseoak-playwright-sample/actions/workflows/playwright.yml)
 
-Regressions reach production when nothing checks the critical customer journeys before a release. This repository is what a client receives at the end of a ReleaseOak *Regression automation* engagement. It uses two public practice apps, because client work is confidential.
+This is a sample project by [ReleaseOak](https://releaseoak.com). It shows what a company receives when we set up automated testing for them. Client work is confidential, so we used two free practice websites that are built for testers:
 
-- **[Regression report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/)**: the 10 scenarios, all passing.
-- **[Findings report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/)**: the defects, each with a screenshot, video and trace.
-- **[FINDINGS.md](FINDINGS.md)**: what is broken, how serious it is, and what to fix first.
-- **[HANDOVER.md](HANDOVER.md)**: how the client team runs and extends the suite.
+- **[Sauce Demo](https://www.saucedemo.com)**: an online shop (log in, add items to a cart, check out).
+- **[Restful Booker](https://restful-booker.herokuapp.com)**: a hotel booking service that other software talks to through an API.
 
-## The 10 scenarios
+## In one minute
 
-| ID | Scenario | Type |
-|---|---|---|
-| U1 | A customer logs in and sees the product list within 3 seconds | positive |
-| U2 | Login is refused for a locked-out account and for a wrong password | negative |
-| U3 | A customer buys two items and pays item total plus tax | positive |
-| U4 | Checkout is blocked when the postal code is missing | negative |
-| U5 | The price charged is the price shown on the product list | positive |
-| A1 | A created booking reads back unchanged, in the agreed response format | positive |
-| A2 | A partial update with a valid token changes only that field | positive |
-| A3 | Update and delete without a token are refused | negative |
-| A4 | Wrong credentials get 401 and no token (fails today: defect F5) | negative |
-| A5 | A deleted booking can no longer be found | positive |
+- **What we built:** 11 automatic checks of the things that would hurt most if they broke, such as logging in, paying the right amount and keeping bookings safe. They run on every proposed change, and the change can't go live if a check fails.
+- **What we found:** 5 defects. The most serious: the shop shows one price and charges another.
+- **See the results** (no installation needed):
+  - [Everyday check report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/): the 11 checks, all passing (plus one login step that runs first).
+  - [Defect report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/): each defect, with a screenshot and a video of it happening.
+  - [FINDINGS.md](FINDINGS.md): the defects explained in plain language, and what to fix first.
+  - [HANDOVER.md](HANDOVER.md): how a client's team runs and extends the checks after we leave.
 
-U1–U5 run in a real browser on [Sauce Demo](https://www.saucedemo.com). A1–A5 call the [Restful Booker](https://restful-booker.herokuapp.com) API directly, with no browser.
+## The 11 checks
 
-## Two runs
+**On the website**, using a real browser, the way a customer would:
 
-| Run | What it does | Result |
-|---|---|---|
-| **Regression** `npm test` | The 10 scenarios as a normal customer. Runs on every pull request; a failure blocks the merge. | All pass |
-| **Findings** `npm run test:findings` | U1, U3, U4 and U5 again, as 4 demo accounts that are faulty on purpose. | 7 failures = 4 defects ([FINDINGS.md](FINDINGS.md)) |
+| Check | Why it matters |
+|---|---|
+| A customer can log in and sees the products within the time limit (3 seconds) | Customers who can't get in, or wait too long, leave |
+| Login is refused for a locked-out account, with a clear message | Blocked accounts must stay blocked |
+| Login is refused for a wrong password, with a clear message | Only the right person gets in |
+| A customer buys two items and pays the item total plus tax | The main way the shop makes money |
+| Checkout stops when the postal code is missing | Orders without an address can't be delivered |
+| The customer is charged the price shown on the product list | Charging a different price loses trust and can be illegal |
 
-## How it is built
+**On the booking service**, talking to it directly with no browser:
 
-```
-src/
-  config/settings.ts   all settings in one place, checked at start-up
-  pages/               one class per screen: Login, Inventory, Cart, Checkout
-  utils/               small helpers (reading prices)
-  api/                 ApiClient (get/post/put/patch/delete for any API),
-                       BookingApi (booking endpoints), expected response format
-  data/                test data and demo accounts
-  fixtures/            gives each test what it needs and cleans up after it
-tests/
-  setup/               logs in once per account and saves the session
-  ui/                  U1–U5
-  api/                 A1–A5
-```
+| Check | Why it matters |
+|---|---|
+| A new booking can be read back unchanged, in the agreed format | Bookings are stored correctly, and other apps can read them |
+| A logged-in user can change the price of a booking | Staff can correct a booking |
+| A booking cannot be changed or deleted without logging in | Strangers can't touch customers' bookings |
+| A wrong password is rejected with "401 Unauthorized" and no login token | **Currently fails: Defect 5** in FINDINGS.md |
+| A deleted booking can no longer be found | Deleting really deletes |
 
-- Tests describe behaviour only. Locators, URLs and auth live in `src/`, so a UI change means editing one file.
-- No fixed sleeps: tests wait for the page to be ready.
-- Every API test creates its own booking and deletes it afterwards, so tests run in any order.
-- Lint and type checks run on every pull request.
+## Two kinds of test run
+
+1. **The everyday check** runs all 11 checks as a normal customer, on every proposed change. If one fails, the change is blocked. → [report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/)
+2. **The defect search.** Sauce Demo includes 4 extra login names that are broken on purpose, so testers can practise. We ran 4 of the website checks again, logged in as each of them. A check that fails there has found a defect. → [report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/), explained in [FINDINGS.md](FINDINGS.md)
 
 ## What a client receives
 
-1. The suite in their own repository.
-2. A CI check on every pull request, plus published reports after each merge.
-3. A findings report with severity, evidence and recommendations.
-4. A handover document and a handover call.
+1. These checks, set up in the client's own code repository.
+2. An automatic check on every proposed change, and the reports published as web pages.
+3. A defect report like [FINDINGS.md](FINDINGS.md): what is broken, how serious it is, and what to fix first.
+4. A handover document like [HANDOVER.md](HANDOVER.md), and a handover call.
 
-Engagement scope, timeline and indicative prices: [releaseoak.com/services](https://releaseoak.com/services/).
+Scope, timeline and prices: [releaseoak.com/services](https://releaseoak.com/services/).
 
-## Run it yourself
+---
 
-Requires Node.js 20.12 or newer.
+## For developers
+
+**Tools:** Playwright 1.65 with TypeScript, Chromium, GitHub Actions.
+
+```
+src/
+  config/settings.ts   all settings in one place, checked when a run starts
+  pages/               one class per shop screen: Login, Inventory, Cart, Checkout
+  api/                 ApiClient (get/post/put/patch/delete for any API),
+                       BookingApi (the booking endpoints), expected response format
+  data/                test data and the demo login names
+  fixtures/            gives each test what it needs and cleans up after it
+  utils/               small helpers (reading prices)
+tests/
+  setup/               logs in once per login name and saves the session
+  ui/                  the 6 website checks
+  api/                 the 5 booking-service checks
+```
+
+- Tests only describe behaviour. Screen locators, web addresses and logins live in `src/`, so when a screen changes, one file changes.
+- There are no fixed waits: tests continue as soon as the page is ready.
+- Every booking test creates its own booking and deletes it afterwards, so tests can run in any order.
+- Lint and type checks run with the tests on every change.
+
+**Run it yourself** (Node.js 20.12 or newer):
 
 ```bash
 npm ci
 npx playwright install chromium
-npm test                 # regression: all pass
-npm run test:findings    # findings: 7 failures, the defects in FINDINGS.md
-npm run report           # open the HTML report
+npm test                 # the everyday check: all pass
+npm run test:findings    # the defect search: 7 failures, explained in FINDINGS.md
+npm run report           # open the report of the last run
 ```
 
-Every setting has a default. To test another environment, copy `.env.example` to `.env`, or set the variables in CI secrets: `WEB_URL`, `API_URL`, `WEB_PASSWORD`, `API_USER`, `API_PASSWORD`, `LOGIN_BUDGET_MS`. The defaults are the public demo values printed on the apps' own pages.
+Every setting has a default. To test another environment, copy `.env.example` to `.env`, or set these as CI secrets: `WEB_URL`, `API_URL`, `WEB_PASSWORD`, `API_USER`, `API_PASSWORD`, `LOGIN_BUDGET_MS`. The defaults are the public demo values printed on the practice sites.
 
 ## About ReleaseOak
 
-Web and API regression automation for SaaS teams and agencies. [releaseoak.com](https://releaseoak.com) · hello@releaseoak.com
+We set up and maintain automated testing for software companies and agencies. [releaseoak.com](https://releaseoak.com) · hello@releaseoak.com

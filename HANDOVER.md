@@ -1,52 +1,52 @@
-# Handover: Sauce Demo regression suite
+# Handover: automated checks for the Sauce Demo shop and booking service
 
-*This is the document a client team receives at the end of an engagement, written here for the sample project.*
+*This is the document a client's team receives when a ReleaseOak project ends. Here it is written for the sample project.*
 
-**Handed over:** 30 November 2026 · **Suite owner after handover:** your QA lead or a nominated developer · **Support after handover:** as agreed in the proposal.
+**Handed over:** 30 November 2026 · **Owner from now on:** your QA lead or a developer you name · **Support after handover:** as agreed in the proposal.
 
 ## 1. What you now have
 
-- 10 regression scenarios (5 web, 5 API) guarding login, purchase, price consistency, validation, and the booking API's contract, auth and data lifecycle.
-- A GitHub Actions pipeline that **blocks merges** when a scenario fails, and publishes the HTML reports after each merge to main.
-- A findings run that replays the customer journeys as other account types, and [FINDINGS.md](FINDINGS.md) with 5 classified defects.
+- **11 automatic checks**: 6 on the website and 5 on the booking service. They cover logging in, paying the right amount, required checkout fields and keeping bookings safe. The list is in the [README](README.md).
+- **An automatic gate.** Every proposed change (pull request) runs the checks, and a change can't be merged while one fails.
+- **Published reports.** After every merge, the latest results go online: the [everyday check report](https://hgupta792.github.io/releaseoak-playwright-sample/regression/) and the [defect report](https://hgupta792.github.io/releaseoak-playwright-sample/findings/).
+- **A defect report**, [FINDINGS.md](FINDINGS.md), with 5 defects and what to fix first.
 
-## 2. Day-to-day use
+## 2. Everyday use
 
 | I want to… | Do this |
 |---|---|
-| Run the suite before a release | `npm test` |
-| Run only the quickest checks | `npm run test:smoke` |
-| Check against staging | set `WEB_URL` / `API_URL` (see `.env.example`), then `npm test` |
-| See why something failed | `npm run report`: open the test, then the screenshot or trace |
-| Check code quality | `npm run check` (type check + lint, the same as CI) |
+| Run the checks before a release | `npm test` |
+| Run only the most important checks (a quick smoke test) | `npm run test:smoke` |
+| Run the checks against our staging site | set `WEB_URL` and `API_URL` (see `.env.example`), then `npm test` |
+| See why a check failed | `npm run report`, click the failed check, look at the screenshot or video |
+| Check the code is tidy, as the gate does | `npm run check` |
 
-## 3. When a test fails: triage in 3 questions
+## 3. When a check fails, ask 3 questions
 
-1. **Does it fail again on a re-run?** If not, treat it as a flaky test. Open the trace, find the race, and fix the wait in the page object. Never add a fixed sleep: lint blocks `waitForTimeout`.
-2. **Can a person reproduce it by hand?** If yes, it's an **app defect**: log it with the report's screenshot and trace attached.
-3. **If not:** did the page or API change on purpose? Then it's a **test issue**: update the locator in the page object or the contract in `src/api/booking.schema.ts`. If neither changed, check the data and services: it's an **environment** problem.
+1. **Does it fail again if I run it again?** If not, the check is unreliable. Open the recording ("trace") in the report, see where it went wrong, and fix the wait in the page class. Don't add fixed pauses; the code checker blocks them.
+2. **Can a person make the same thing happen by hand?** If yes, it's a **product defect**. Report it, and attach the screenshot and video from the report.
+3. **If not:** did the screen or the service change on purpose? Then the **check needs updating**, in the page class or the expected response format. If nothing changed, it's an **environment problem** (test data, network or servers).
 
-## 4. Adding a scenario
+## 4. Adding a new check
 
-1. Name the risk first: *"customers can't apply a discount code"*.
-2. If the screen is new, add a page object in `src/pages/`. If the API is new, add a class that extends `ApiClient` in `src/api/` with its endpoints (see `BookingApi`). Register either one in `src/fixtures/index.ts`.
-3. Write the test in `tests/ui/` or `tests/api/`. Import `test` and `expect` from `src/fixtures`, never from `@playwright/test`.
-4. Use `getByTestId` / `getByRole` locators, web-first assertions (`await expect(locator)…`) and data builders from `src/data/builders.ts`.
-5. Tag it: `@smoke` if it must run on every commit, `@critical` if it protects money or access, `@journey` if the findings run should replay it per account.
-6. Run `npm run check && npm test`, then open a pull request. CI must be green.
+1. Write down what could go wrong in plain words, for example: "customers can't use a discount code".
+2. For a new screen, add a page class in `src/pages/`. For a new API, add a class in `src/api/` that extends `ApiClient`, with one method per endpoint (copy `BookingApi`). Register it in `src/fixtures/index.ts`.
+3. Write the check in `tests/ui/` or `tests/api/`. Give it a plain-sentence name, because that name appears in the reports.
+4. Tag it: `@smoke` if it must run on every change, `@critical` if it protects money or access, `@journey` if the defect search should also run it for each demo login name.
+5. Run `npm run check && npm test`, then open a pull request. The gate must be green.
 
 ## 5. When a defect is fixed
 
-- **F5 (API):** A4 is marked `test.fail()`. Once the API is fixed, A4 reports "expected to fail, but passed". Delete that line.
-- **F1–F4 (faulty accounts):** the matching findings tests start passing. Once all 4 journeys pass for an account, it can join the regression run.
+- **Defect 5 (booking service):** its check is marked as a known failure with `test.fail()` in `tests/api/booking.spec.ts`. Once the service is fixed, the check reports "expected to fail, but passed". Delete that line.
+- **Defects 1–4 (shop):** the matching runs in the defect search start passing. Once a login name passes all its runs, it can join the everyday check.
 
-## 6. Secrets and access
+## 6. Passwords and access
 
-- No real credentials are stored in this repository. Supply them as environment variables locally and as **GitHub Actions secrets** in CI.
-- The suite only needs a test account and a test environment, never production data.
-- Ownership of the code is set out in the engagement contract.
+- No real passwords are stored in this code. Give them to the checks as environment variables on your computer, or as GitHub Actions secrets in the pipeline.
+- The checks only need a test account and a test environment, never real customer data.
+- Ownership of the code is set out in the project contract.
 
-## 7. Next steps
+## 7. Suggested next steps
 
-1. Fix F1 before the next release (see FINDINGS.md section 5).
-2. Add Firefox and WebKit if your users need them (roughly doubles run time).
+1. Fix Defect 1 before the next release.
+2. Add Firefox and Safari (WebKit) checks if your customers use them. This roughly doubles the run time.
