@@ -31,13 +31,13 @@ Tests only describe behaviour. Locators, URLs, headers, auth and data shapes liv
 | **Web-first assertions only, no fixed sleeps** | Waits end as soon as the page is ready. Lint rejects `waitForTimeout`. |
 | **Known defects marked with `test.fail()` plus an annotation** | The suite stays green and honest. The day the defect is fixed, the test turns red, so the marker gets removed. |
 | **Findings run = same tests, different account (`demoUser` option)** | One suite, many user profiles, no duplicated test code. |
+| **Known-defect register (`src/data/known-defects.ts`)** | Documented defects are marked expected-to-fail by a fixture, so the findings run is green while nothing changes and red the moment something does (a new defect, or a fix). |
 | **Lint with typed rules + `eslint-plugin-playwright`** | Catches the top causes of flaky suites in review: missing `await`, `test.only`, fixed sleeps, conditional logic in tests. |
 | **Retries: 1 in CI, 0 locally and in the findings run** | A retry in CI keeps a trace of what went wrong, so flakiness is visible rather than hidden. |
 
 ## CI pipeline
 
 ```
-pull request / push ─▶ quality (type check + lint) ─▶ regression (gate)
-                                                  └─▶ findings (never blocks)
-push to main / nightly ─▶ … ─▶ publish both HTML reports to GitHub Pages
+pull request ─▶ Checks: type check + lint + regression tests (must be green to merge)
+merge to main ─▶ Checks ─▶ Publish: findings run + both HTML reports to GitHub Pages
 ```

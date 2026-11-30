@@ -6,7 +6,7 @@
 This repository is what a client receives at the end of a ReleaseOak *Regression automation* engagement. It's built on two public practice apps because client work is confidential.
 
 **See it without installing anything:**
-- **[Latest test report](https://hgupta792.github.io/releaseoak-playwright-sample/)**: regression and findings, with screenshots, traces and video of every failure. Rebuilt on every push to main and every night.
+- **[Latest test report](https://hgupta792.github.io/releaseoak-playwright-sample/)**: regression and findings, with screenshots, traces and video of each known defect. Rebuilt on every merge to main.
 - **[Findings report](FINDINGS.md)**: 5 defects, each caught by an automated test, each with evidence.
 - **[Handover document](HANDOVER.md)**: what a client team receives to own and run the suite.
 
@@ -14,7 +14,7 @@ This repository is what a client receives at the end of a ReleaseOak *Regression
 
 1. **Tests tied to business risk.** 10 scenarios: login, purchase totals, price consistency, input validation, and the API contract, authorisation and data lifecycle.
 2. **A maintainable framework.** Page objects, a typed API client, fixtures, test-data builders, validated configuration. No copied setup code, no fixed sleeps, no hard-coded URLs or secrets.
-3. **A CI gate on every pull request.** Type check, lint and the regression suite (under 20 s of tests), plus a nightly run.
+3. **A CI gate on every pull request.** One check runs type check, lint and the regression suite (under 20 s of tests); a failure blocks the merge.
 4. **Classified defects.** Each failure is classified as *app defect*, *test issue* or *environment*, so it reaches the right person.
 5. **A documented handover.** The docs explain how to run it, how to add a test and what to do when something fails.
 
@@ -23,7 +23,7 @@ This repository is what a client receives at the end of a ReleaseOak *Regression
 | Run | What it does | Result | Gates merges? |
 |---|---|---|---|
 | **Regression** (`npm test`) | 5 web + 5 API scenarios as a normal customer | 12 / 12 passed (U2 counts as 2, plus 1 login set-up step) | **Yes** |
-| **Findings** (`npm run test:findings`) | The 4 web customer journeys replayed as 4 deliberately faulty accounts | 7 failures, 5 defects (see [FINDINGS.md](FINDINGS.md)) | No |
+| **Findings** (`npm run test:findings`) | The 4 web customer journeys replayed as 4 deliberately faulty accounts | Green: the 7 failures match the 5 known defects in [FINDINGS.md](FINDINGS.md) | Runs after merge |
 
 | # | Severity | Finding |
 |---|---|---|
@@ -38,7 +38,7 @@ This repository is what a client receives at the end of a ReleaseOak *Regression
 | Deliverable | In this repo |
 |---|---|
 | Regression suite for the release-critical journeys, in **your** repository | `src/`, `tests/` |
-| CI pipeline: pull-request gate, nightly run, published HTML report | `.github/workflows/playwright.yml` |
+| CI pipeline: one pull-request check, HTML reports published after each merge | `.github/workflows/playwright.yml` |
 | Findings report with severity, evidence and recommendations | [FINDINGS.md](FINDINGS.md) |
 | Handover: how to run, extend and triage | [HANDOVER.md](HANDOVER.md), [docs/architecture.md](docs/architecture.md) |
 | Handover call | arranged with your team |
@@ -91,7 +91,7 @@ Requires Node.js 20.12 or newer.
 npm ci
 npx playwright install chromium
 npm test                 # regression: must be green
-npm run test:findings    # findings: 7 failures by design
+npm run test:findings    # findings: green while the 5 known defects behave as documented
 npm run check            # type check + lint
 npm run report           # open the HTML report
 ```

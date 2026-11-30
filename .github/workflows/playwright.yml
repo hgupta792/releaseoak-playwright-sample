@@ -1,11 +1,9 @@
 name: Playwright checks
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
-  schedule:
-    - cron: '0 3 * * *' # nightly, 03:00 UTC: catches breakage from the app side, not just from code changes
   workflow_dispatch:
 
 concurrency:
@@ -13,23 +11,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
-    name: Type check and lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-
-  regression:
-    name: Regression (gates merges)
-    needs: quality
+  # The one check on every pull request: must be green to merge.
+  checks:
+    name: Checks (type check, lint, regression tests)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,6 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
@@ -48,12 +34,20 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-  findings:
-    name: Findings (faulty accounts, never blocks)
-    needs: quality
+  # After a merge to main only: run the findings (known-defect) suite and
+  # publish both HTML reports to GitHub Pages, linked from the README.
+  publish:
+    name: Publish test reports
+    needs: checks
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -63,36 +57,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:findings
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: findings-report
-          path: playwright-report/
-          retention-days: 14
-
-  publish:
-    name: Publish reports to GitHub Pages
-    needs: [regression, findings]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
+      - run: mkdir -p site && cp -r playwright-report site/findings && cp .github/pages/index.html site/
       - uses: actions/download-artifact@v8
         with:
           name: regression-report
           path: site/regression
-      - uses: actions/download-artifact@v8
-        with:
-          name: findings-report
-          path: site/findings
-      - run: cp .github/pages/index.html site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

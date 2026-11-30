@@ -1,5 +1,6 @@
 import { test as base } from '@playwright/test';
 import { BookingApi } from '../api/BookingApi';
+import { knownDefects, scenarioId } from '../data/known-defects';
 import { demoUsers, type DemoUser } from '../data/users';
 import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
@@ -20,6 +21,8 @@ type Fixtures = {
   shop: InventoryPage;
   /** Booking API client. Anything a test creates is deleted afterwards. */
   bookingApi: BookingApi;
+  /** Automatic: marks listed known defects as expected to fail. */
+  knownDefect: void;
 };
 
 /**
@@ -45,6 +48,17 @@ export const test = base.extend<Fixtures & Options>({
     await use(api);
     await api.cleanUp();
   },
+
+  // Runs for every test: if this scenario is a listed known defect for the current
+  // account, mark it "expected to fail" (see src/data/known-defects.ts).
+  knownDefect: [
+    async ({ demoUser }, use, testInfo) => {
+      const reason = knownDefects[demoUser]?.[scenarioId(testInfo.title)];
+      if (reason) testInfo.fail(true, reason);
+      await use();
+    },
+    { auto: true },
+  ],
 });
 
 export { expect } from '@playwright/test';
