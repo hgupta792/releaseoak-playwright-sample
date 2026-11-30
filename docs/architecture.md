@@ -11,7 +11,7 @@ tests/ (what we check)  ──uses──▶  src/fixtures (ready-made test objec
             (page objects)   (API client + contracts)  (builders, accounts)
                      └──────────────────┬──────────────────┘
                                         ▼
-                                  src/config/env.ts
+                                  src/config/settings.ts
                             (validated settings, defaults)
 ```
 

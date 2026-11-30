@@ -1,15 +1,15 @@
 import { z } from 'zod';
 
 /**
- * Single source of truth for settings.
- * Every value has a safe default so `npm test` works with no setup; override per
- * environment with real environment variables, a local `.env` file, or CI secrets.
- * Invalid values fail fast at start-up instead of as confusing test failures later.
+ * All suite settings in one place.
+ * Sources, highest priority first: environment variables (CI secrets), a local
+ * `.env` file (never committed), then the defaults below. Values are validated
+ * at start-up, so a bad URL stops the run with one clear message.
  */
 try {
-  process.loadEnvFile(); // reads ./.env if present (Node 20.12+); never committed
+  process.loadEnvFile();
 } catch {
-  // no .env file: defaults and real environment variables apply
+  // No .env file: environment variables and defaults apply.
 }
 
 const schema = z.object({
@@ -28,4 +28,4 @@ if (!parsed.success) {
   throw new Error(`Invalid test configuration:\n${z.prettifyError(parsed.error)}`);
 }
 
-export const env = parsed.data;
+export const settings = parsed.data;
